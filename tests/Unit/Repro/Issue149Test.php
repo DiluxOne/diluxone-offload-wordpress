@@ -10,6 +10,10 @@ use PHPUnit\Framework\TestCase;
  * the patched versions with overrides. npm audit and Dependabot read the
  * versions package-lock.json resolves; every copy of each package must be
  * at or above the first patched release.
+ *
+ * Dependabot closes an alert as fixed once the default branch's lockfile no
+ * longer resolves a vulnerable version: the condition this test asserts. The
+ * alerts themselves can only be seen closed on GitHub after the merge.
  */
 class Issue149Test extends TestCase {
 
