@@ -129,6 +129,17 @@ class CloudStreamWrapper {
 	private static bool $cloud_https = true;
 
 	/**
+	 * Whether upload_dir keeps its local paths for this request.
+	 *
+	 * Set by keep_paths_local() on the update and install screens: the
+	 * upgrader reads and writes its packages on disk, while media URLs keep
+	 * pointing to the bucket.
+	 *
+	 * @var bool
+	 */
+	private static bool $paths_local = false;
+
+	/**
 	 * @var array<string, mixed>|null \Iterator for directory listing
 	 */
 	private $dir_iterator = null;
@@ -258,6 +269,8 @@ class CloudStreamWrapper {
 	 * @return bool
 	 */
 	public static function deactivate_offloading() {
+		self::$paths_local = false;
+
 		// Remove WordPress hooks
 		remove_filter( 'upload_dir', array( __CLASS__, 'filter_upload_dir' ), 10 );
 		remove_filter( 'wp_handle_upload', array( __CLASS__, 'fail_upload_if_write_failed' ), 5 );
@@ -364,37 +377,53 @@ class CloudStreamWrapper {
 	}
 
 	/**
-	 * Setup admin hooks to disable cloud offloading during plugin/theme/core installation/updates
+	 * Keep packages on disk on the core, plugin and theme update and install screens.
 	 *
-	 * WordPress needs to use wp-content/upgrade/ directory for these operations,
-	 * not uploads/. We temporarily remove the upload_dir filter to allow this.
+	 * The upgrader downloads, unpacks and (for an uploaded zip) stores its
+	 * packages through wp_upload_dir()'s path and basedir, which must stay
+	 * local; the page itself still shows media (the admin bar's site icon),
+	 * whose URLs must keep pointing to the bucket. keep_paths_local() splits
+	 * the two halves for the rest of the request instead of dropping the
+	 * filter.
 	 */
 	private static function setup_admin_hooks(): void {
-		// Disable cloud offloading during WordPress core, plugin, and theme updates/installations
-		add_action( 'load-update.php', array( __CLASS__, 'tear_down' ) );           // General updates page
-		add_action( 'load-update-core.php', array( __CLASS__, 'tear_down' ) );      // WordPress core updates
-		add_action( 'load-plugin-install.php', array( __CLASS__, 'tear_down' ) );   // Plugin installation
-		add_action( 'load-theme-install.php', array( __CLASS__, 'tear_down' ) );    // Theme installation
+		add_action( 'load-update.php', array( __CLASS__, 'keep_paths_local' ) );           // Updates and zip uploads.
+		add_action( 'load-update-core.php', array( __CLASS__, 'keep_paths_local' ) );      // WordPress core updates.
+		add_action( 'load-plugin-install.php', array( __CLASS__, 'keep_paths_local' ) );   // Plugin installation.
+		add_action( 'load-theme-install.php', array( __CLASS__, 'keep_paths_local' ) );    // Theme installation.
 	}
 
 	/**
-	 * Temporarily disable cloud offloading for plugin/theme/core operations
+	 * For the rest of this request, leave upload_dir's path and basedir local
+	 * and map only url and baseurl to the bucket.
 	 *
-	 * This removes the upload_dir filter so WordPress can use wp-content/upgrade/
-	 * directory instead of uploads/ for plugin/theme/core files.
+	 * Called by the load-* hooks of the update and install screens.
+	 */
+	public static function keep_paths_local(): void {
+		self::$paths_local = true;
+		Logger::debug( '[DiluxOne Offload CloudStreamWrapper] Keeping upload paths local for plugin/theme/core operation' );
+	}
+
+	/**
+	 * Remove the upload_dir filter for the rest of the request.
 	 *
-	 * Called automatically by load-* hooks during admin operations.
+	 * Paths and URLs both go back to the native uploads directory, and the
+	 * flag of keep_paths_local() is cleared, so a later activation in the same
+	 * request starts clean.
 	 */
 	public static function tear_down(): void {
+		self::$paths_local = false;
 		remove_filter( 'upload_dir', array( __CLASS__, 'filter_upload_dir' ) );
-		Logger::debug( '[DiluxOne Offload CloudStreamWrapper] Temporarily disabled upload_dir filter for plugin/theme/core operation' );
+		Logger::debug( '[DiluxOne Offload CloudStreamWrapper] Removed upload_dir filter' );
 	}
 
 	/**
 	 * Filter WordPress upload directory to use cloud protocol
 	 *
-	 * Double protection: this method should not be called during plugin/theme/core
-	 * operations due to tear_down() hooks, but we add a path check as extra safety.
+	 * path and basedir become diluxoneoffload:// and url and baseurl the
+	 * bucket's, except after keep_paths_local() (the update and install
+	 * screens), where path and basedir stay as WordPress gave them. A path
+	 * under wp-content/upgrade is never mapped, as extra safety.
 	 *
 	 * @param array<string, mixed> $upload_dir
 	 * @return array<string, mixed>
@@ -422,8 +451,10 @@ class CloudStreamWrapper {
 		// live under wp-content.
 		$prefix = self::key_prefix();
 
-		$upload_dir['path']    = self::PROTOCOL . '://' . $prefix . self::below( $original_basedir, $original_path );
-		$upload_dir['basedir'] = self::PROTOCOL . '://' . $prefix;
+		if ( ! self::$paths_local ) {
+			$upload_dir['path']    = self::PROTOCOL . '://' . $prefix . self::below( $original_basedir, $original_path );
+			$upload_dir['basedir'] = self::PROTOCOL . '://' . $prefix;
+		}
 
 		// URLs should point to cloud storage
 		$cloud_client = self::get_cloud_client();

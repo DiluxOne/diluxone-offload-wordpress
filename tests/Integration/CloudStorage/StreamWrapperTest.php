@@ -472,13 +472,47 @@ class StreamWrapperTest extends IntegrationTestCase {
         $this->assertSame('nope', CloudStreamWrapper::force_https_on_srcset('nope'));
     }
 
-    public function test_core_update_screens_turn_the_mapping_off(): void {
+    private const UPDATE_SCREENS = ['load-update.php', 'load-update-core.php', 'load-plugin-install.php', 'load-theme-install.php'];
+
+    /** An offloaded image, as an attachment whose file lives in the bucket. */
+    private function offloadedImage(string $relative): int {
+        $id = wp_insert_attachment(['post_mime_type' => 'image/png', 'post_title' => basename($relative), 'post_status' => 'inherit'], $relative);
+        $this->assertIsInt($id);
+        update_post_meta($id, '_wp_attached_file', $relative);
+        return $id;
+    }
+
+    /**
+     * #146: the update and install screens keep every media URL on the
+     * bucket (the admin bar's site icon among them).
+     */
+    public function test_on_the_update_screens_media_urls_point_to_the_bucket(): void {
+        $icon = $this->offloadedImage('2026/09/site-icon.png');
+        update_option('site_icon', $icon);
+        try {
+            foreach (self::UPDATE_SCREENS as $hook) {
+                CloudStreamWrapper::activate_offloading();
+                do_action($hook);
+                $dir = wp_upload_dir(null, false, true);
+                $this->assertSame('https://fake.cloud/uploads', $dir['baseurl'], $hook);
+                $this->assertStringStartsWith('https://fake.cloud/uploads', $dir['url'], $hook);
+                $this->assertSame('https://fake.cloud/uploads/2026/09/site-icon.png', wp_get_attachment_url($icon), $hook);
+                $this->assertStringStartsWith('https://fake.cloud/uploads/2026/09/site-icon', (string) get_site_icon_url(), $hook . ': the admin bar icon');
+            }
+        } finally {
+            delete_option('site_icon');
+            wp_delete_post($icon, true);
+        }
+    }
+
+    public function test_core_update_screens_keep_packages_on_disk(): void {
         $this->assertStringStartsWith('diluxoneoffload://', wp_upload_dir()['basedir']);
-        foreach (['load-update.php', 'load-update-core.php', 'load-plugin-install.php', 'load-theme-install.php'] as $hook) {
+        foreach (self::UPDATE_SCREENS as $hook) {
             CloudStreamWrapper::activate_offloading();
-            $this->assertNotFalse(has_action($hook, [CloudStreamWrapper::class, 'tear_down']), $hook);
             do_action($hook);
-            $this->assertStringStartsNotWith('diluxoneoffload://', wp_upload_dir(null, false, true)['basedir'], $hook . ': packages unpack on disk');
+            $dir = wp_upload_dir(null, false, true);
+            $this->assertStringStartsNotWith('diluxoneoffload://', $dir['basedir'], $hook . ': packages unpack on disk');
+            $this->assertStringStartsNotWith('diluxoneoffload://', $dir['path'], $hook);
         }
     }
 
