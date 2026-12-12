@@ -35,6 +35,9 @@ class StreamWrapperExtrasTest extends TestCase {
 	}
 
 	protected function tearDown(): void {
+		// Clears the flag keep_paths_local() sets, which is static: it would
+		// otherwise reach the next test of the run.
+		CloudStreamWrapper::tear_down();
 		CloudStreamWrapper::unregister();
 		$this->resetHostCache();
 		unset( $GLOBALS['_test_wp_http'], $GLOBALS['_test_wp_http_log'], $GLOBALS['_test_wp_transients'], $GLOBALS['_test_wp_options'], $GLOBALS['_test_wp_hooks'] );
