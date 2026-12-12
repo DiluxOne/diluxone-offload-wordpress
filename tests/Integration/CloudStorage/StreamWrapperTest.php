@@ -472,14 +472,153 @@ class StreamWrapperTest extends IntegrationTestCase {
         $this->assertSame('nope', CloudStreamWrapper::force_https_on_srcset('nope'));
     }
 
-    public function test_core_update_screens_turn_the_mapping_off(): void {
-        $this->assertStringStartsWith('diluxoneoffload://', wp_upload_dir()['basedir']);
-        foreach (['load-update.php', 'load-update-core.php', 'load-plugin-install.php', 'load-theme-install.php'] as $hook) {
-            CloudStreamWrapper::activate_offloading();
-            $this->assertNotFalse(has_action($hook, [CloudStreamWrapper::class, 'tear_down']), $hook);
-            do_action($hook);
-            $this->assertStringStartsNotWith('diluxoneoffload://', wp_upload_dir(null, false, true)['basedir'], $hook . ': packages unpack on disk');
+    private const UPDATE_SCREENS = ['load-update.php', 'load-update-core.php', 'load-plugin-install.php', 'load-theme-install.php'];
+
+    /** An offloaded image, as an attachment whose file lives in the bucket. */
+    private function offloadedImage(string $relative): int {
+        $id = wp_insert_attachment(['post_mime_type' => 'image/png', 'post_title' => basename($relative), 'post_status' => 'inherit'], $relative);
+        $this->assertIsInt($id);
+        update_post_meta($id, '_wp_attached_file', $relative);
+        return $id;
+    }
+
+    /**
+     * #146: the update and install screens keep every media URL on the
+     * bucket (the admin bar's site icon among them).
+     */
+    public function test_on_the_update_screens_media_urls_point_to_the_bucket(): void {
+        $icon = $this->offloadedImage('2026/09/site-icon.png');
+        update_option('site_icon', $icon);
+        try {
+            foreach (self::UPDATE_SCREENS as $hook) {
+                CloudStreamWrapper::activate_offloading();
+                do_action($hook);
+                $dir = wp_upload_dir(null, false, true);
+                $this->assertSame('https://fake.cloud/uploads', $dir['baseurl'], $hook);
+                $this->assertStringStartsWith('https://fake.cloud/uploads', $dir['url'], $hook);
+                $this->assertSame('https://fake.cloud/uploads/2026/09/site-icon.png', wp_get_attachment_url($icon), $hook);
+                $this->assertStringStartsWith('https://fake.cloud/uploads/2026/09/site-icon', (string) get_site_icon_url(), $hook . ': the admin bar icon');
+            }
+        } finally {
+            delete_option('site_icon');
+            wp_delete_post($icon, true);
         }
+    }
+
+    public function test_core_update_screens_keep_packages_on_disk(): void {
+        $this->assertStringStartsWith('diluxoneoffload://', wp_upload_dir()['basedir']);
+        foreach (self::UPDATE_SCREENS as $hook) {
+            CloudStreamWrapper::activate_offloading();
+            do_action($hook);
+            $dir = wp_upload_dir(null, false, true);
+            $this->assertStringStartsNotWith('diluxoneoffload://', $dir['basedir'], $hook . ': packages unpack on disk');
+            $this->assertStringStartsNotWith('diluxoneoffload://', $dir['path'], $hook);
+        }
+    }
+
+    /** A zip of one file per entry, under the temp dir; returns its path. */
+    private function zipPackage(string $name, array $files): string {
+        $zip_path = get_temp_dir() . $name . '-' . wp_generate_password(6, false) . '.zip';
+        $zip = new \ZipArchive();
+        $this->assertTrue($zip->open($zip_path, \ZipArchive::CREATE | \ZipArchive::OVERWRITE));
+        foreach ($files as $file => $contents) {
+            $zip->addFromString($file, $contents);
+        }
+        $zip->close();
+        return $zip_path;
+    }
+
+    private function assertNothingReachedTheCloud(string $message): void {
+        $this->assertSame([], $this->client->blobs, $message . ': nothing of the package is in the bucket');
+        $this->assertSame(0, $this->client->uploads, $message . ': no upload was attempted');
+    }
+
+    /**
+     * #146: on the update screens the upgrader keeps its packages on disk
+     * while the upload_dir filter stays in place for the media URLs.
+     */
+    public function test_updates_on_the_update_screens_complete_with_nothing_in_the_bucket(): void {
+        require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+        require_once ABSPATH . 'wp-admin/includes/plugin.php';
+        $this->assertTrue(WP_Filesystem(), 'precondition: direct filesystem access');
+        $plugin = 'diluxone-offload-it-zip-plugin';
+        $theme  = 'diluxone-offload-it-zip-theme';
+        try {
+            foreach (self::UPDATE_SCREENS as $hook) {
+                CloudStreamWrapper::activate_offloading();
+                do_action($hook);
+                $this->assertNotFalse(has_filter('upload_dir', [CloudStreamWrapper::class, 'filter_upload_dir']), $hook . ': the filter stays for the media URLs');
+
+                // A plugin, installed (and then overwritten, as an update does) from a local zip.
+                $zip = $this->zipPackage($plugin, ["$plugin/$plugin.php" => "<?php\n/**\n * Plugin Name: Offload IT zip\n */\n"]);
+                $upgrader = new \Plugin_Upgrader(new \Automatic_Upgrader_Skin());
+                $this->assertTrue($upgrader->install($zip, ['overwrite_package' => true]), $hook . ': the plugin installs');
+                $this->assertFileExists(WP_PLUGIN_DIR . "/$plugin/$plugin.php", $hook);
+
+                // A theme, the same way.
+                $zip = $this->zipPackage($theme, ["$theme/style.css" => "/*\nTheme Name: Offload IT zip\n*/\n", "$theme/index.php" => "<?php\n"]);
+                $upgrader = new \Theme_Upgrader(new \Automatic_Upgrader_Skin());
+                $this->assertTrue($upgrader->install($zip, ['overwrite_package' => true]), $hook . ': the theme installs');
+                $this->assertFileExists(get_theme_root() . "/$theme/style.css", $hook);
+
+                // Core: the package is fetched and unpacked to wp-content/upgrade
+                // as Core_Upgrader does before update_core(), which is not run
+                // here, so the test site's own core stays as it is.
+                $zip = $this->zipPackage('wordpress', ['wordpress/wp-includes/version.php' => "<?php\n\$wp_version = '99.0';\n"]);
+                $upgrader = new \Core_Upgrader(new \Automatic_Upgrader_Skin());
+                $upgrader->init();
+                $download = $upgrader->download_package($zip);
+                $this->assertIsString($download, $hook . ': the core package is read locally');
+                $working = $upgrader->unpack_package($download, false);
+                $this->assertIsString($working, $hook . ': the core package unpacks');
+                $this->assertStringStartsNotWith('diluxoneoffload://', $working, $hook);
+                $this->assertFileExists($working . '/wordpress/wp-includes/version.php', $hook);
+                global $wp_filesystem;
+                $wp_filesystem->delete($working, true);
+                @unlink($zip);
+
+                $this->assertNothingReachedTheCloud($hook);
+            }
+        } finally {
+            global $wp_filesystem;
+            if ($wp_filesystem) {
+                $wp_filesystem->delete(WP_PLUGIN_DIR . "/$plugin", true);
+                $wp_filesystem->delete(get_theme_root() . "/$theme", true);
+            }
+        }
+    }
+
+    /**
+     * #146: a plugin or theme zip uploaded on update.php is stored the way
+     * File_Upload_Upgrader stores it, on local disk, and its cleanup
+     * removes it from there; nothing reaches the bucket.
+     */
+    public function test_an_uploaded_zip_on_update_php_stays_on_disk_and_is_cleaned_up(): void {
+        CloudStreamWrapper::activate_offloading();
+        do_action('load-update.php');
+        $this->assertNotFalse(has_filter('upload_dir', [CloudStreamWrapper::class, 'filter_upload_dir']), 'the filter stays for the media URLs');
+
+        $tmp = $this->zipPackage('uploaded-plugin', ['uploaded-plugin/uploaded-plugin.php' => "<?php\n"]);
+        $name = 'uploaded-plugin-' . wp_generate_password(6, false, false) . '.zip';
+        // What File_Upload_Upgrader does with $_FILES['pluginzip'], through
+        // the same _wp_handle_upload() and upload_dir; the sideload variant
+        // copies the file, since PHP did not receive this one over HTTP and
+        // move_uploaded_file() would refuse it.
+        $upload = ['name' => $name, 'type' => 'application/zip', 'tmp_name' => $tmp, 'error' => 0, 'size' => filesize($tmp)];
+        $file = wp_handle_sideload($upload, ['test_form' => false, 'test_type' => false]);
+        $this->assertArrayNotHasKey('error', $file, (string) ($file['error'] ?? ''));
+        $this->assertStringStartsNotWith('diluxoneoffload://', $file['file'], 'the zip is written on disk');
+        $this->assertStringStartsWith($this->native_basedir . '/', $file['file']);
+        $this->assertFileExists($file['file']);
+
+        $id = wp_insert_attachment(['post_title' => $name, 'post_content' => $file['url'], 'post_mime_type' => $file['type'], 'guid' => $file['url'], 'context' => 'upgrader', 'post_status' => 'private'], $file['file']);
+        $this->assertIsInt($id);
+        $this->assertGreaterThan(0, $id);
+
+        // File_Upload_Upgrader::cleanup().
+        $this->assertNotFalse(wp_delete_attachment($id));
+        $this->assertFileDoesNotExist($file['file'], 'the cleanup removes the zip from disk');
+        $this->assertNothingReachedTheCloud('load-update.php');
     }
 
     public function test_is_active_follows_the_registration(): void {

@@ -58,7 +58,8 @@ class IntegrationTestCase extends TestCase {
         self::resetWrapperClient();
         // A test that enabled offloading leaves the wrapper's upload_dir filter
         // behind; the next SyncManager would then scan diluxoneoffload://
-        // instead of the fixtures on disk.
+        // instead of the fixtures on disk. tear_down() also clears the flag
+        // keep_paths_local() sets on the update screens.
         \DiluxOneOffload\CloudStreamWrapper::tear_down();
     }
 
