@@ -1,0 +1,9 @@
+{
+  "kind": "prd-seal",
+  "issue": 162,
+  "prd_sha256": "3f8ed35c9499db7ab68a060c52a40387d12908f5cfda8866909797e4ab8e98dd",
+  "prd": "### Problem\n\nOffload declares PHP 7.4 as its minimum, and nothing tells its users that the next major will require PHP 8.3; `docs/roadmap.md` plans 3.0.0 as \"migrating between providers\" and says \"Requirements stay as they are: WordPress 5.1 and PHP 7.4 minimum\", which is no longer true.\n\n### Scope\n\n- A changelog fragment for 2.2.0 announcing, for users, that the next major version (3.0.0) will require PHP 8.3 or newer, and that a site on an older PHP should upgrade PHP before updating to it.\n- `docs/roadmap.md`: 3.0.0 becomes \"PHP 8.3 minimum\" (with its date of decision and the link to DiluxOne/.github#1108), the planned majors move one number up (migrating between providers 4.0.0, Google Cloud Storage native 5.0.0, DiluxOne Storage 6.0.0, Filenames 7.0.0), and the requirements line says PHP 8.3 from 3.0.0.\n- Any other doc that names those planned version numbers.\n\n### Out of scope\n\nRaising `Requires PHP` or any code, test or check (that is DiluxOne/.github#1108's sub-issue for this repository, merged after 2.2.0 is released), and the version markers.\n\n### Acceptance criteria\n\nC1: Given the changelog fragments on `main`, when 2.2.0's release notes are written from them, then they say that 3.0.0 will require PHP 8.3 or newer.\nC2: Given `docs/roadmap.md`, when it is read, then 3.0.0 is the PHP 8.3 minimum, migrating between providers is 4.0.0, and the requirements line names PHP 8.3 from 3.0.0.\nC3: Given this change, when `make docs-check` runs, then it passes.\n\n### Criticality\n\nNormal",
+  "accepted_by": "soydiloreto",
+  "at": "2026-12-12T21:54:11Z",
+  "policy": "DiluxOne/.github@b8df96878ef0"
+}
