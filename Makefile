@@ -121,7 +121,7 @@ i18n-check: ## Extract the strings as CI does; any make-pot warning fails.
 test: test-unit ## Run the unit-test suite (default — fast, no WP needed).
 
 .PHONY: test-unit
-test-unit: ## Run only the unit-test suite (no WordPress runtime).
+test-unit: i18n-compile ## Run only the unit-test suite (no WordPress runtime).
 	$(VENDOR) ./vendor/bin/phpunit --testsuite unit
 
 # The unit suite on the oldest PHP the plugin supports, as CI runs it
