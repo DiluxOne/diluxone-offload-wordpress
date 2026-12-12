@@ -220,6 +220,33 @@ class StreamWrapperExtrasTest extends TestCase {
 		$this->assertEmpty( $GLOBALS['_test_wp_hooks']['filter']['upload_dir'] );
 	}
 
+	public function test_keep_files_on_disk_leaves_paths_local_and_puts_urls_on_the_bucket(): void {
+		CloudStreamWrapper::activate_offloading();
+		$native = array(
+			'path'    => '/var/www/html/wp-content/uploads/2026/09',
+			'url'     => 'http://localhost/wp-content/uploads/2026/09',
+			'subdir'  => '/2026/09',
+			'basedir' => '/var/www/html/wp-content/uploads',
+			'baseurl' => 'http://localhost/wp-content/uploads',
+			'error'   => false,
+		);
+
+		CloudStreamWrapper::keep_files_on_disk();
+		$out = CloudStreamWrapper::filter_upload_dir( $native );
+		$this->assertSame( $native['path'], $out['path'] );
+		$this->assertSame( $native['basedir'], $out['basedir'] );
+		$this->assertStringContainsString( 'wrapacct', $out['url'] );
+		$this->assertStringEndsWith( '/uploads/2026/09', $out['url'] );
+		$this->assertStringContainsString( 'wrapacct', $out['baseurl'] );
+
+		CloudStreamWrapper::tear_down();
+		CloudStreamWrapper::activate_offloading();
+		$out = CloudStreamWrapper::filter_upload_dir( $native );
+		$this->assertSame( self::P . '://uploads', $out['basedir'], 'tear_down() clears the flag' );
+		$this->assertSame( self::P . '://uploads/2026/09', $out['path'] );
+		CloudStreamWrapper::deactivate_offloading();
+	}
+
 	public function test_activating_twice_keeps_a_single_upload_dir_filter(): void {
 		CloudStreamWrapper::activate_offloading();
 		CloudStreamWrapper::activate_offloading();

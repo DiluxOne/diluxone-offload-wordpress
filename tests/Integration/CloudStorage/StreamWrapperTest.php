@@ -474,11 +474,15 @@ class StreamWrapperTest extends IntegrationTestCase {
 
     public function test_core_update_screens_turn_the_mapping_off(): void {
         $this->assertStringStartsWith('diluxoneoffload://', wp_upload_dir()['basedir']);
+        $bucket = $this->client->get_file_url(CloudStreamWrapper::key_prefix());
         foreach (['load-update.php', 'load-update-core.php', 'load-plugin-install.php', 'load-theme-install.php'] as $hook) {
+            CloudStreamWrapper::tear_down();
             CloudStreamWrapper::activate_offloading();
-            $this->assertNotFalse(has_action($hook, [CloudStreamWrapper::class, 'tear_down']), $hook);
+            $this->assertNotFalse(has_action($hook, [CloudStreamWrapper::class, 'keep_files_on_disk']), $hook);
             do_action($hook);
-            $this->assertStringStartsNotWith('diluxoneoffload://', wp_upload_dir(null, false, true)['basedir'], $hook . ': packages unpack on disk');
+            $dir = wp_upload_dir(null, false, true);
+            $this->assertStringStartsNotWith('diluxoneoffload://', $dir['basedir'], $hook . ': packages unpack on disk');
+            $this->assertSame($bucket, $dir['baseurl'], $hook . ': media URLs stay on the bucket');
         }
     }
 
