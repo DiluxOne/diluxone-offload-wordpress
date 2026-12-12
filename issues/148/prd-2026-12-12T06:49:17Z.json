@@ -1,0 +1,9 @@
+{
+  "kind": "prd-seal",
+  "issue": 148,
+  "prd_sha256": "96c830420d61867269860c49749ea5758ec262780f842d74471817421c7d8428",
+  "prd": "### Problem\n\n`make pre-pr` fails at `i18n-check` on main and on every branch, on strings no branch touches: `includes/class-diluxone-offload-admin.php:1374` and `:1446`, `templates/admin-sync-offloading.php:115`, `templates/admin-sync-sync.php:164`. Each has its translators comment, but inside a ternary, where WP-CLI 3.0.1's `make-pot` no longer finds it. Maintainers and the autopilot cannot get a branch through `make pre-pr`.\n\n### Scope\n\n- Move each of the four translators comments to where `make-pot` reads it (the line right before the translation call, out of the ternary), with no change to the strings themselves.\n- Pin `WP_CLI_IMAGE` in the Makefile to an explicit WP-CLI version (the current 3.x), so the extraction does not change under the checks without a pull request.\n\n### Out of scope\n\nAny change to a translatable string's text, the translations in `languages/`, or other checks of `make pre-pr`.\n\n### Acceptance criteria\n\nC1: Given main with this change and the pinned WP-CLI image, when `make i18n-check` runs, then it passes with no warning.\nC2: Given the generated POT file, when the four strings are looked up in it, then each carries its translators comment.\n\n### Criticality\n\nNormal",
+  "accepted_by": "soydiloreto",
+  "at": "2026-12-12T06:49:17Z",
+  "policy": "DiluxOne/.github@070b7e5c8d9f"
+}
