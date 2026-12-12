@@ -27,6 +27,8 @@
   },
   "overrides": {
     "http-cache-semantics": "^4.3.0",
+    "isomorphic-git": "^1.38.8",
+    "minimatch": "^11.0.8",
     "qs": "^6.16.1"
   }
 }
