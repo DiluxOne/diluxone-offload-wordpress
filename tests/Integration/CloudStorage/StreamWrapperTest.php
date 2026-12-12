@@ -516,6 +516,78 @@ class StreamWrapperTest extends IntegrationTestCase {
         }
     }
 
+    /** A zip of one file per entry, under the temp dir; returns its path. */
+    private function zipPackage(string $name, array $files): string {
+        $zip_path = get_temp_dir() . $name . '-' . wp_generate_password(6, false) . '.zip';
+        $zip = new \ZipArchive();
+        $this->assertTrue($zip->open($zip_path, \ZipArchive::CREATE | \ZipArchive::OVERWRITE));
+        foreach ($files as $file => $contents) {
+            $zip->addFromString($file, $contents);
+        }
+        $zip->close();
+        return $zip_path;
+    }
+
+    private function assertNothingReachedTheCloud(string $message): void {
+        $this->assertSame([], $this->client->blobs, $message . ': nothing of the package is in the bucket');
+        $this->assertSame(0, $this->client->uploads, $message . ': no upload was attempted');
+    }
+
+    /**
+     * #146: on the update screens the upgrader keeps its packages on disk
+     * while the upload_dir filter stays in place for the media URLs.
+     */
+    public function test_updates_on_the_update_screens_complete_with_nothing_in_the_bucket(): void {
+        require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+        require_once ABSPATH . 'wp-admin/includes/plugin.php';
+        $this->assertTrue(WP_Filesystem(), 'precondition: direct filesystem access');
+        $plugin = 'diluxone-offload-it-zip-plugin';
+        $theme  = 'diluxone-offload-it-zip-theme';
+        try {
+            foreach (self::UPDATE_SCREENS as $hook) {
+                CloudStreamWrapper::activate_offloading();
+                do_action($hook);
+                $this->assertNotFalse(has_filter('upload_dir', [CloudStreamWrapper::class, 'filter_upload_dir']), $hook . ': the filter stays for the media URLs');
+
+                // A plugin, installed (and then overwritten, as an update does) from a local zip.
+                $zip = $this->zipPackage($plugin, ["$plugin/$plugin.php" => "<?php\n/**\n * Plugin Name: Offload IT zip\n */\n"]);
+                $upgrader = new \Plugin_Upgrader(new \Automatic_Upgrader_Skin());
+                $this->assertTrue($upgrader->install($zip, ['overwrite_package' => true]), $hook . ': the plugin installs');
+                $this->assertFileExists(WP_PLUGIN_DIR . "/$plugin/$plugin.php", $hook);
+
+                // A theme, the same way.
+                $zip = $this->zipPackage($theme, ["$theme/style.css" => "/*\nTheme Name: Offload IT zip\n*/\n", "$theme/index.php" => "<?php\n"]);
+                $upgrader = new \Theme_Upgrader(new \Automatic_Upgrader_Skin());
+                $this->assertTrue($upgrader->install($zip, ['overwrite_package' => true]), $hook . ': the theme installs');
+                $this->assertFileExists(get_theme_root() . "/$theme/style.css", $hook);
+
+                // Core: the package is fetched and unpacked to wp-content/upgrade
+                // as Core_Upgrader does before update_core(), which is not run
+                // here, so the test site's own core stays as it is.
+                $zip = $this->zipPackage('wordpress', ['wordpress/wp-includes/version.php' => "<?php\n\$wp_version = '99.0';\n"]);
+                $upgrader = new \Core_Upgrader(new \Automatic_Upgrader_Skin());
+                $upgrader->init();
+                $download = $upgrader->download_package($zip);
+                $this->assertIsString($download, $hook . ': the core package is read locally');
+                $working = $upgrader->unpack_package($download, false);
+                $this->assertIsString($working, $hook . ': the core package unpacks');
+                $this->assertStringStartsNotWith('diluxoneoffload://', $working, $hook);
+                $this->assertFileExists($working . '/wordpress/wp-includes/version.php', $hook);
+                global $wp_filesystem;
+                $wp_filesystem->delete($working, true);
+                @unlink($zip);
+
+                $this->assertNothingReachedTheCloud($hook);
+            }
+        } finally {
+            global $wp_filesystem;
+            if ($wp_filesystem) {
+                $wp_filesystem->delete(WP_PLUGIN_DIR . "/$plugin", true);
+                $wp_filesystem->delete(get_theme_root() . "/$theme", true);
+            }
+        }
+    }
+
     public function test_is_active_follows_the_registration(): void {
         $this->assertTrue(CloudStreamWrapper::is_active());
         CloudStreamWrapper::unregister();
