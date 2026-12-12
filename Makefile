@@ -27,10 +27,11 @@ DOCKER ?= 1
 DOCKER_USER := $(shell id -u):$(shell id -g)
 DOCKER_RUN  := docker run --rm -u $(DOCKER_USER) -v $(CURDIR):/app -w /app
 
-# Pin floating tags via env override for reproducibility:
+# WP_CLI_IMAGE is pinned: a new WP-CLI changes what make-pot extracts.
+# Pin the floating tags via env override for reproducibility:
 #   make stan COMPOSER_IMAGE=composer:2.7
 COMPOSER_IMAGE ?= composer:2
-WP_CLI_IMAGE   ?= wordpress:cli
+WP_CLI_IMAGE   ?= wordpress:cli-3.0.1
 PHP_IMAGE      ?= php:8.5-cli
 
 # `--network host` lets the wordpress:cli container reach the wp-env
