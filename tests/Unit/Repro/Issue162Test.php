@@ -60,4 +60,59 @@ class Issue162Test extends TestCase {
 		$this->assertStringNotContainsString( 'Requirements stay as they are', $roadmap );
 		$this->assertMatchesRegularExpression( '/^Requirements:.*PHP 8\.3 minimum from 3\.0\.0/m', $roadmap );
 	}
+
+	/**
+	 * The docs outside the historical plans, and the README.
+	 *
+	 * @return array<string, string> Relative path => contents.
+	 */
+	private static function current_docs(): array {
+		$docs = array( 'README.md' => self::read( 'README.md' ) );
+		$list = glob( self::root() . '/docs/*.md' );
+		self::assertIsArray( $list );
+		foreach ( $list as $path ) {
+			$docs[ 'docs/' . basename( $path ) ] = (string) file_get_contents( $path );
+		}
+		return $docs;
+	}
+
+	public function test_every_roadmap_anchor_resolves(): void {
+		$anchors = array();
+		preg_match_all( '/^#{1,6} (.+)$/m', self::read( 'docs/roadmap.md' ), $headings );
+		foreach ( $headings[1] as $heading ) {
+			$slug             = preg_replace( '/[^a-z0-9 _-]/', '', strtolower( trim( $heading ) ) );
+			$anchors[ str_replace( ' ', '-', (string) $slug ) ] = true;
+		}
+		$links = 0;
+		foreach ( self::current_docs() as $name => $text ) {
+			preg_match_all( '/roadmap\.md#([A-Za-z0-9_-]+)/', $text, $found );
+			foreach ( $found[1] as $anchor ) {
+				++$links;
+				$this->assertArrayHasKey( $anchor, $anchors, $name . ' links docs/roadmap.md#' . $anchor . ', which no heading has.' );
+			}
+		}
+		$this->assertGreaterThan( 0, $links );
+	}
+
+	public function test_no_current_doc_gives_a_planned_major_its_old_number(): void {
+		$old = array(
+			'/\[5\.0\.0\]\([^)]*diluxone-storage\)/'           => 'DiluxOne Storage is 6.0.0',
+			'/migrat\w* between providers is 3\.0\.0/'           => 'migrating between providers is 4.0.0',
+			'/3\.0\.0: migrating/'                               => 'migrating between providers is 4.0.0',
+			'/4\.0\.0: Google/'                                  => 'Google native is 5.0.0',
+			'/5\.0\.0: DiluxOne Storage/'                        => 'DiluxOne Storage is 6.0.0',
+			'/6\.0\.0: Filenames/'                               => 'Filenames is 7.0.0',
+			'/until 5\.0\.0 connects/'                           => 'DiluxOne Storage is 6.0.0',
+		);
+		foreach ( self::current_docs() as $name => $text ) {
+			foreach ( $old as $pattern => $why ) {
+				$this->assertDoesNotMatchRegularExpression( $pattern, $text, $name . ': ' . $why . '.' );
+			}
+		}
+		$this->assertStringNotContainsString(
+			'Filenames is 4.0.0',
+			self::read( 'tests/Integration/CloudStorage/AdminRenderTest.php' ),
+			'Filenames is 7.0.0.'
+		);
+	}
 }
