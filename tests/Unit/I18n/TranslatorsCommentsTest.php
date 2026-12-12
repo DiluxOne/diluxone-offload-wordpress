@@ -66,6 +66,30 @@ class TranslatorsCommentsTest extends TestCase {
 		$this->assertSame( [], $missing, 'make-pot finds no translators comment for these strings' );
 	}
 
+	/** @return array<string, array{string, string, string}> */
+	public function the_four_strings(): array {
+		return [
+			'admin: the container' => [ 'includes/class-diluxone-offload-admin.php', 'the Azure Blob Storage container %s', 'translators: %s: the name of the storage container' ],
+			'admin: nothing synced' => [ 'includes/class-diluxone-offload-admin.php', 'Configured for %s. Nothing synced yet.', 'translators: %s: where the files go' ],
+			'offloading: local copies' => [ 'templates/admin-sync-offloading.php', 'All in the cloud · %s still has a copy here', 'translators: %s: number of files that still have a copy on this server' ],
+			'sync: progress' => [ 'templates/admin-sync-sync.php', '%1$s of %2$s · %3$s%%', 'translators: 1: files in the cloud, 2: files in the library, 3: percentage' ],
+		];
+	}
+
+	/** @dataProvider the_four_strings */
+	public function test_the_string_carries_its_translators_comment( string $file, string $msgid, string $expected ): void {
+		$found = array_values(
+			array_filter(
+				$this->calls( self::root() . '/' . $file ),
+				static function ( array $call ) use ( $msgid ): bool {
+					return $call['msgid'] === $msgid;
+				}
+			)
+		);
+		$this->assertCount( 1, $found, "the call that translates '$msgid'" );
+		$this->assertSame( $expected, $found[0]['comment'], 'the comment make-pot attaches to the call' );
+	}
+
 	/** @return list<string> */
 	private function scanned_files(): array {
 		$files    = [];
