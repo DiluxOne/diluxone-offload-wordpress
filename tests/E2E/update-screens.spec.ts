@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { test, expect, Page } from './helpers/test';
 import { resetPlugin, shell, wp } from './helpers/wp';
-import { FAKE, configureFakeS3, installFakeS3, putObject, uninstallFakeS3 } from './helpers/fake-s3';
+import { FAKE, bucketObjects, configureFakeS3, installFakeS3, localUploads, putObject, uninstallFakeS3 } from './helpers/fake-s3';
 
 /**
  * #146: with offloading on, the core, plugin and theme update and install
@@ -58,4 +58,15 @@ test( 'the admin bar site icon loads from the bucket on update.php, after a plug
 	await page.locator( '#pluginzip' ).setInputFiles( path.resolve( __dirname, '../..', ZIP ) );
 	await Promise.all( [ page.waitForURL( /update\.php\?action=upload-plugin/ ), page.locator( '#install-plugin-submit' ).click() ] );
 	await expectIconFromBucket( page );
+} );
+
+test( 'a plugin uploaded as a zip installs, and the zip is left neither in the bucket nor on disk', async ( { page } ) => {
+	shell( `rm -rf /var/www/html/wp-content/plugins/${ ZIP_PLUGIN }` );
+	await page.goto( '/wp-admin/plugin-install.php?tab=upload' );
+	await page.locator( '#pluginzip' ).setInputFiles( path.resolve( __dirname, '../..', ZIP ) );
+	await Promise.all( [ page.waitForURL( /update\.php\?action=upload-plugin/ ), page.locator( '#install-plugin-submit' ).click() ] );
+	await expect( page.locator( '.wrap' ) ).toContainText( 'Plugin installed successfully.' );
+	expect( shell( `test -f /var/www/html/wp-content/plugins/${ ZIP_PLUGIN }/${ ZIP_PLUGIN }.php && echo installed` ) ).toBe( 'installed' );
+	expect( Object.keys( await bucketObjects() ).filter( ( key ) => key.endsWith( '.zip' ) ) ).toEqual( [] );
+	expect( localUploads().filter( ( file ) => file.endsWith( '.zip' ) ) ).toEqual( [] );
 } );

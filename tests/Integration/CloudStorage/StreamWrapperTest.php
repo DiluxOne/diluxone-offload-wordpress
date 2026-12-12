@@ -588,6 +588,39 @@ class StreamWrapperTest extends IntegrationTestCase {
         }
     }
 
+    /**
+     * #146: a plugin or theme zip uploaded on update.php is stored the way
+     * File_Upload_Upgrader stores it, on local disk, and its cleanup
+     * removes it from there; nothing reaches the bucket.
+     */
+    public function test_an_uploaded_zip_on_update_php_stays_on_disk_and_is_cleaned_up(): void {
+        CloudStreamWrapper::activate_offloading();
+        do_action('load-update.php');
+        $this->assertNotFalse(has_filter('upload_dir', [CloudStreamWrapper::class, 'filter_upload_dir']), 'the filter stays for the media URLs');
+
+        $tmp = $this->zipPackage('uploaded-plugin', ['uploaded-plugin/uploaded-plugin.php' => "<?php\n"]);
+        $name = 'uploaded-plugin-' . wp_generate_password(6, false, false) . '.zip';
+        // What File_Upload_Upgrader does with $_FILES['pluginzip'], through
+        // the same _wp_handle_upload() and upload_dir; the sideload variant
+        // copies the file, since PHP did not receive this one over HTTP and
+        // move_uploaded_file() would refuse it.
+        $upload = ['name' => $name, 'type' => 'application/zip', 'tmp_name' => $tmp, 'error' => 0, 'size' => filesize($tmp)];
+        $file = wp_handle_sideload($upload, ['test_form' => false, 'test_type' => false]);
+        $this->assertArrayNotHasKey('error', $file, (string) ($file['error'] ?? ''));
+        $this->assertStringStartsNotWith('diluxoneoffload://', $file['file'], 'the zip is written on disk');
+        $this->assertStringStartsWith($this->native_basedir . '/', $file['file']);
+        $this->assertFileExists($file['file']);
+
+        $id = wp_insert_attachment(['post_title' => $name, 'post_content' => $file['url'], 'post_mime_type' => $file['type'], 'guid' => $file['url'], 'context' => 'upgrader', 'post_status' => 'private'], $file['file']);
+        $this->assertIsInt($id);
+        $this->assertGreaterThan(0, $id);
+
+        // File_Upload_Upgrader::cleanup().
+        $this->assertNotFalse(wp_delete_attachment($id));
+        $this->assertFileDoesNotExist($file['file'], 'the cleanup removes the zip from disk');
+        $this->assertNothingReachedTheCloud('load-update.php');
+    }
+
     public function test_is_active_follows_the_registration(): void {
         $this->assertTrue(CloudStreamWrapper::is_active());
         CloudStreamWrapper::unregister();
