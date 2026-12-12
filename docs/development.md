@@ -121,10 +121,10 @@ The Makefile uses these images by default:
 | Variable | Default | Where it's used |
 | --- | --- | --- |
 | `COMPOSER_IMAGE` | `composer:2` | `make install`, `make lint`, `make stan`, `make test*` |
-| `WP_CLI_IMAGE` | `wordpress:cli` | `make i18n` |
+| `WP_CLI_IMAGE` | `wordpress:cli-3.0.1` | `make i18n`, `make i18n-check` |
 | `PHP_IMAGE` | `php:8.5-cli` | `make psalm` and `make review-rules`, on the PHP the tools run on |
 | `DOCKER_NET` | `--network host` | `make i18n`, `make test-integration` |
 
-Pin any of them for byte-for-byte reproducibility — e.g. `make stan COMPOSER_IMAGE=composer:2.7.7`. The defaults stay floating because pinning to a digest in-repo would force a Makefile change every time the upstream image moves; the override is there for users who need it.
+`WP_CLI_IMAGE` is pinned to an explicit WP-CLI version: a new WP-CLI can change what `make-pot` extracts and warns about (3.x no longer finds a translators comment written before a ternary's `?` or `:`), so moving it is a pull request of its own. The other defaults stay floating because pinning to a digest in-repo would force a Makefile change every time the upstream image moves. Override any of them for byte-for-byte reproducibility, e.g. `make stan COMPOSER_IMAGE=composer:2.7.7`.
 
 `--network host` is **not** supported on Docker Desktop for macOS or Windows. If you're on those platforms, set `DOCKER_NET=` (empty) and arrange WP-CLI / integration test connectivity another way (e.g. by running them inside the `wp-env` container).
