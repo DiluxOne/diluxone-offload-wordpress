@@ -160,8 +160,13 @@ $diluxone_offload_ago     = static function ( int $ts ): string {
 						echo esc_html(
 							0 === $pending_count
 								? '100%'
-								/* translators: 1: files in the cloud, 2: files in the library, 3: percentage */
-								: sprintf( __( '%1$s of %2$s · %3$s%%', 'diluxone-offload' ), number_format_i18n( $synced_count ), number_format_i18n( $diluxone_offload_total ), $diluxone_offload_pct )
+								: sprintf(
+									/* translators: 1: files in the cloud, 2: files in the library, 3: percentage */
+									__( '%1$s of %2$s · %3$s%%', 'diluxone-offload' ),
+									number_format_i18n( $synced_count ),
+									number_format_i18n( $diluxone_offload_total ),
+									$diluxone_offload_pct
+								)
 						);
 						?>
 					</strong>

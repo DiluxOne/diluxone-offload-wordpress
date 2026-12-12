@@ -1370,8 +1370,11 @@ class Admin {
 			);
 		} else {
 			$where = $container !== ''
-				/* translators: %s: the name of the storage container */
-				? sprintf( \__( 'the Azure Blob Storage container %s', 'diluxone-offload' ), $container )
+				? sprintf(
+					/* translators: %s: the name of the storage container */
+					\__( 'the Azure Blob Storage container %s', 'diluxone-offload' ),
+					$container
+				)
 				: \__( 'Azure Blob Storage', 'diluxone-offload' );
 		}
 
@@ -1442,8 +1445,11 @@ class Admin {
 						number_format_i18n( $counts['synced'] ),
 						number_format_i18n( $counts['pending'] )
 					)
-					/* translators: %s: where the files go */
-					: sprintf( \__( 'Configured for %s. Nothing synced yet.', 'diluxone-offload' ), $where ),
+					: sprintf(
+						/* translators: %s: where the files go */
+						\__( 'Configured for %s. Nothing synced yet.', 'diluxone-offload' ),
+						$where
+					),
 				'pill'  => 'pending',
 				'label' => \__( 'Pending', 'diluxone-offload' ),
 				'why'   => \__( 'not synced', 'diluxone-offload' ),
