@@ -1369,10 +1369,12 @@ class Admin {
 				$bucket
 			);
 		} else {
-			$where = $container !== ''
+			if ( $container !== '' ) {
 				/* translators: %s: the name of the storage container */
-				? sprintf( \__( 'the Azure Blob Storage container %s', 'diluxone-offload' ), $container )
-				: \__( 'Azure Blob Storage', 'diluxone-offload' );
+				$where = sprintf( \__( 'the Azure Blob Storage container %s', 'diluxone-offload' ), $container );
+			} else {
+				$where = \__( 'Azure Blob Storage', 'diluxone-offload' );
+			}
 		}
 
 		// ── Right now ──
@@ -1433,17 +1435,20 @@ class Admin {
 				'why'   => '',
 			);
 		} else {
+			if ( $counts['total'] > 0 ) {
+				$line = sprintf(
+					/* translators: 1: where the files go, 2: number of files synced so far, 3: number pending */
+					\__( 'Configured for %1$s. A sync was interrupted: %2$s files done, %3$s pending.', 'diluxone-offload' ),
+					$where,
+					number_format_i18n( $counts['synced'] ),
+					number_format_i18n( $counts['pending'] )
+				);
+			} else {
+				/* translators: %s: where the files go */
+				$line = sprintf( \__( 'Configured for %s. Nothing synced yet.', 'diluxone-offload' ), $where );
+			}
 			$now = array(
-				'line'  => $counts['total'] > 0
-					? sprintf(
-						/* translators: 1: where the files go, 2: number of files synced so far, 3: number pending */
-						\__( 'Configured for %1$s. A sync was interrupted: %2$s files done, %3$s pending.', 'diluxone-offload' ),
-						$where,
-						number_format_i18n( $counts['synced'] ),
-						number_format_i18n( $counts['pending'] )
-					)
-					/* translators: %s: where the files go */
-					: sprintf( \__( 'Configured for %s. Nothing synced yet.', 'diluxone-offload' ), $where ),
+				'line'  => $line,
 				'pill'  => 'pending',
 				'label' => \__( 'Pending', 'diluxone-offload' ),
 				'why'   => \__( 'not synced', 'diluxone-offload' ),
