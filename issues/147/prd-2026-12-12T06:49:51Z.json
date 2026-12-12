@@ -1,0 +1,9 @@
+{
+  "kind": "prd-seal",
+  "issue": 147,
+  "prd_sha256": "e45995f2ae4945af9fd60975c14a3f3eb8770b3bbe4a8fbee9e00a8c9e13bf48",
+  "prd": "### Problem\n\n`make test-unit` and `make test-unit-min` fail with 9 errors in `tests/Unit/I18n/TranslationsTest.php` on any checkout where `make i18n-compile` has not run, because `languages/*.mo` is git-ignored and the unit targets do not build it, while CI does. It blocks the autopilot's reproductions (it blocked #146's) and confuses anyone running the unit suite on a fresh clone.\n\n### Scope\n\n- Make `test-unit` and `test-unit-min` depend on `i18n-compile`, the same way CI builds the catalogues before the tests.\n\n### Out of scope\n\n`TranslationsTest` itself, the translations, and CI's own order of steps.\n\n### Acceptance criteria\n\nC1: Given a fresh clone with no `languages/*.mo`, when `make test-unit` runs, then the catalogues are compiled first and `TranslationsTest` passes with no error.\nC2: Given a fresh clone with no `languages/*.mo`, when `make test-unit-min` runs, then the same holds on PHP 7.4.\n\n### Criticality\n\nNormal",
+  "accepted_by": "soydiloreto",
+  "at": "2026-12-12T06:49:51Z",
+  "policy": "DiluxOne/.github@070b7e5c8d9f"
+}
