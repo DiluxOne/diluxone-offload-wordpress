@@ -16,7 +16,7 @@ What DiluxOne Offload does, what is paid, what comes next and what it will not d
 
 ## Next: one thing per version
 
-Each version does one big thing, ships on its own and is usable without the next one. Numbering follows the DiluxOne policy ([`release.md`](release.md#versions)): the minors below improve what exists, and each major is a new capability, except 3.0.0, which raises the PHP minimum and was announced in a minor first (none of the others breaks anything; if one ever has to, it is announced in a minor first too). `main` stays publishable between steps; a fix found on the way ships as a patch of the current version without waiting. The plan 2.0.0 was built from is [`plans/2.0.0.md`](plans/2.0.0.md); each later version gets its plan before its code.
+Each version does one big thing, ships on its own and is usable without the next one. Numbering follows the DiluxOne policy ([`release.md`](release.md#versions)): the minors below improve what exists, and each major is a new capability, except 3.0.0, which raises the PHP minimum and is announced in 2.2.0 (none of the others breaks anything; if one ever has to, it is announced in a minor first too). `main` stays publishable between steps; a fix found on the way ships as a patch of the current version without waiting. The plan 2.0.0 was built from is [`plans/2.0.0.md`](plans/2.0.0.md); each later version gets its plan before its code.
 
 ### 2.0.0: S3-compatible storage (released 28 September 2026)
 
