@@ -108,15 +108,13 @@ $diluxone_offload_ago     = static function ( int $ts ): string {
 					</span>
 					<strong>
 						<?php
-						echo esc_html(
-							0 === $local_copies
-								? __( 'All in the cloud only', 'diluxone-offload' )
-								: sprintf(
-									/* translators: %s: number of files that still have a copy on this server */
-									_n( 'All in the cloud · %s still has a copy here', 'All in the cloud · %s still have a copy here', $local_copies, 'diluxone-offload' ),
-									number_format_i18n( $local_copies )
-								)
-						);
+						if ( 0 === $local_copies ) {
+							$diluxone_offload_where = __( 'All in the cloud only', 'diluxone-offload' );
+						} else {
+							/* translators: %s: number of files that still have a copy on this server */
+							$diluxone_offload_where = sprintf( _n( 'All in the cloud · %s still has a copy here', 'All in the cloud · %s still have a copy here', $local_copies, 'diluxone-offload' ), number_format_i18n( $local_copies ) );
+						}
+						echo esc_html( $diluxone_offload_where );
 						?>
 					</strong>
 				</div>
