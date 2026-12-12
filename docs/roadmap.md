@@ -12,7 +12,7 @@ What DiluxOne Offload does, what is paid, what comes next and what it will not d
 
 ## Paid, outside the plugin
 
-- **DiluxOne hosted sync service** (in preparation, monthly fee): <https://diluxone.com/plugins-wordpress/dilux-offload/>. The plugin does not need it and nothing in the plugin is unlocked by it; until 5.0.0 connects it as one more provider, the plugin never contacts it. A report that something "does not work" because it needs this service is not a bug: it is this line.
+- **DiluxOne hosted sync service** (in preparation, monthly fee): <https://diluxone.com/plugins-wordpress/dilux-offload/>. The plugin does not need it and nothing in the plugin is unlocked by it; until 6.0.0 connects it as one more provider, the plugin never contacts it. A report that something "does not work" because it needs this service is not a bug: it is this line.
 
 ## Next: one thing per version
 
@@ -34,23 +34,27 @@ What was planned as 2.1.0, 2.2.0 and 2.3.0, released together (all of it improve
 - **The options around the provider.** A browser-caching header on upload (`Cache-Control`, configurable and off-able, one week by default, new uploads only), folders the initial sync leaves out, an e-mail to the administrator when the connection fails three times and when it recovers, a test and a section in Tools › Site Health, storage class (Amazon S3, Cloudflare R2) and access tier (Azure, Hot or Cool) for new uploads, changeable at any time, never an archive class.
 - **The look.** The modals and big buttons on WordPress' own button styles, notices and the admin colour scheme across every screen.
 
-### 3.0.0: migrating between providers
+### 3.0.0: PHP 8.3 minimum
+
+Decided on 12 December 2026 ([DiluxOne/.github#1108](https://github.com/DiluxOne/.github/issues/1108)). 3.0.0 raises `Requires PHP` from 7.4 to 8.3; it is announced in 2.2.0's changelog, so a site on an older PHP knows to upgrade PHP before updating. 2.x keeps working on PHP 7.4.
+
+### 4.0.0: migrating between providers
 
 More than one provider saved (tested, one of them active), and **Migrate to…**: every file copied from the active provider to another, with the same progress window as the sync (cancel, resume, verified byte for byte); offloading cannot be switched while it runs; when the copy is complete the other provider becomes the active one, and the old one keeps its files until they are deleted by hand. A permanent mirror to a second provider (a backup queue) is not part of it.
 
-### 4.0.0: Google Cloud Storage, native
+### 5.0.0: Google Cloud Storage, native
 
 Service-account JSON and the JSON API, the way Google users expect to authenticate. Google works through the S3-compatible provider (HMAC keys) from 2.0.0.
 
-### 5.0.0: DiluxOne Storage
+### 6.0.0: DiluxOne Storage
 
 The DiluxOne subscription storage as one more provider next to Azure and the S3 family, when its API exists. Azure and S3 stay complete and free; nothing in the plugin is unlocked by the subscription, and the service is disclosed under External services like every other.
 
-### 6.0.0: Filenames
+### 7.0.0: Filenames
 
 The Smart Filename plugin as a screen of Offload, off by default: unique names for uploads, with the original name kept as the attachment title and in the attachment's metadata; rewritten on Offload's rules rather than pasted in.
 
-Requirements stay as they are: WordPress 5.1 and PHP 7.4 minimum, tested up to the current WordPress. No Composer dependency at runtime; the signing code is the plugin's own, like Azure's today.
+Requirements: WordPress 5.1 minimum; PHP 7.4 minimum up to 2.x, PHP 8.3 minimum from 3.0.0; tested up to the current WordPress. No Composer dependency at runtime; the signing code is the plugin's own, like Azure's today.
 
 ## Later
 

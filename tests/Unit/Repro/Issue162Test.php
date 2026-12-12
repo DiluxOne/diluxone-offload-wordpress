@@ -40,4 +40,24 @@ class Issue162Test extends TestCase {
 		}
 		$this->assertNotEmpty( $found, 'No fragment under changelog.d/ says that 3.0.0 will require PHP 8.3.' );
 	}
+
+	public function test_the_roadmap_gives_3_0_0_to_php_8_3_and_moves_the_majors_up(): void {
+		$roadmap = self::read( 'docs/roadmap.md' );
+
+		$this->assertMatchesRegularExpression( '/^### 3\.0\.0: PHP 8\.3 minimum$/m', $roadmap );
+		$section = substr( $roadmap, (int) strpos( $roadmap, '### 3.0.0: PHP 8.3 minimum' ) );
+		$section = substr( $section, 0, (int) strpos( $section, "\n### ", 1 ) );
+		$this->assertStringContainsString( 'https://github.com/DiluxOne/.github/issues/1108', $section, '3.0.0 links the decision.' );
+		$this->assertMatchesRegularExpression( '/\b\d{1,2} [A-Z][a-z]+ 20\d\d\b/', $section, '3.0.0 gives the date of the decision.' );
+
+		$this->assertMatchesRegularExpression( '/^### 4\.0\.0: migrating between providers$/m', $roadmap );
+		$this->assertMatchesRegularExpression( '/^### 5\.0\.0: Google Cloud Storage, native$/m', $roadmap );
+		$this->assertMatchesRegularExpression( '/^### 6\.0\.0: DiluxOne Storage$/m', $roadmap );
+		$this->assertMatchesRegularExpression( '/^### 7\.0\.0: Filenames$/m', $roadmap );
+		$this->assertStringNotContainsString( '3.0.0: migrating', $roadmap );
+		$this->assertStringContainsString( 'until 6.0.0 connects it', $roadmap );
+
+		$this->assertStringNotContainsString( 'Requirements stay as they are', $roadmap );
+		$this->assertMatchesRegularExpression( '/^Requirements:.*PHP 8\.3 minimum from 3\.0\.0/m', $roadmap );
+	}
 }
