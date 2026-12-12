@@ -1368,13 +1368,11 @@ class Admin {
 				\DiluxOneOffload\Factories\CloudStorageFactory::get_service_label( $config ),
 				$bucket
 			);
+		} elseif ( $container !== '' ) {
+			/* translators: %s: the name of the storage container */
+			$where = sprintf( \__( 'the Azure Blob Storage container %s', 'diluxone-offload' ), $container );
 		} else {
-			if ( $container !== '' ) {
-				/* translators: %s: the name of the storage container */
-				$where = sprintf( \__( 'the Azure Blob Storage container %s', 'diluxone-offload' ), $container );
-			} else {
-				$where = \__( 'Azure Blob Storage', 'diluxone-offload' );
-			}
+			$where = \__( 'Azure Blob Storage', 'diluxone-offload' );
 		}
 
 		// ── Right now ──
