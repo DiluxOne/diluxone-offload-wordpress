@@ -1,0 +1,9 @@
+{
+  "kind": "prd-seal",
+  "issue": 149,
+  "prd_sha256": "074c2eccb8379b10ac48fc726881dbc1e7a6fb8b2feec53d01f4d506b7e4b9a9",
+  "prd": "### Problem\n\nThe repository has seven open Dependabot alerts (high and medium) on `isomorphic-git` and `minimatch` in its development tooling, with no Dependabot pull request that closes them, because both are transitive dependencies.\n\n### Scope\n\n- Force the patched versions with `overrides` in `package.json` (`isomorphic-git` >= 1.38.8, `minimatch` >= 11.0.8, or the newest that the tools accept) and regenerate `package-lock.json`.\n- Check that every tool that pulls them in still works: `wp-env` (`make env`), the end-to-end suite, the screenshots and the real-storage journeys.\n\n### Out of scope\n\nThe plugin's runtime (it has no npm dependencies), Composer dependencies, and Dependabot's own pull requests.\n\n### Acceptance criteria\n\nC1: Given the updated `package-lock.json`, when `npm audit` runs, then it reports no vulnerability in `isomorphic-git` or `minimatch`.\nC2: Given this change merged, when the repository's Dependabot alerts are listed, then alerts 21, 22, 24, 26, 27, 28 and 31 are closed as fixed.\nC3: Given this change, when `make pre-pr` runs, then the end-to-end suite and every other step pass as on main.\n\n### Criticality\n\nNormal",
+  "accepted_by": "soydiloreto",
+  "at": "2026-12-12T06:50:02Z",
+  "policy": "DiluxOne/.github@070b7e5c8d9f"
+}
