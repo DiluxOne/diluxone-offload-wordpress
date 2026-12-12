@@ -48,6 +48,8 @@ make test           # default target → unit tests only
 make test-unit      # explicit
 ```
 
+`make test-unit` and `make test-unit-min` (the same suite on PHP 7.4) compile the translation catalogues (`languages/*.mo`, git-ignored) first with `make i18n-compile`, as CI does before the tests, so they pass on a fresh clone.
+
 When you add a new unit test:
 
 - Name it after the class it tests (`CryptoTest.php` for the crypto class) and keep it next to the tests of the same area.
