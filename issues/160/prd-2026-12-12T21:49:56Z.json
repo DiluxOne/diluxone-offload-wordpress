@@ -1,0 +1,9 @@
+{
+  "kind": "prd-seal",
+  "issue": 160,
+  "prd_sha256": "ae8e18382f1bd7220f976222254a0b421efb4334a1094624c6d734caf3a2014a",
+  "prd": "### Problem\n\nThe report in #146 describes a defect, and the reproduction confirmed it: a unit test written from the report fails on the default branch at `0f27f7b069222049ac395c0406d73280f8fecf47` (https://github.com/DiluxOne/diluxone-offload-wordpress/actions/runs/49030377652).\n\nReproduction test: `tests/Unit/Repro/Issue146Test.php`, SHA-256 `90e086515633ec84d455dd149ae685cb576bec114df88b1d1ef5df25ce03b9ae`, on the branch `test/repro-issue-146`.\n\nThe test is the specification: it asserts what the report expected. It was written from an outsider's text, so it runs only in the reproduction's sandbox (no network, no environment, no secrets), never in the autopilot's working tree.\n\n### Scope\n\n- Fix the defect the reproduction test exercises, in the code it exercises.\n- Add the reproduction test to the default branch, exactly as written.\n\n### Out of scope\n\n- Changing, moving, skipping or deleting the reproduction test: it is the evidence, and gate G7 checks its SHA-256.\n- Any other behaviour the report mentions that the test does not exercise: a new issue.\n\n### Acceptance criteria\n\n- C1: Given the reproduction test tests/Unit/Repro/Issue146Test.php exactly as written, when it runs on the fix, then it passes, where it failed on 0f27f7b06922.\n\n### Criticality\n\nNormal",
+  "accepted_by": "policy (lane bugfix-reproduced)",
+  "at": "2026-12-12T21:49:56Z",
+  "policy": "DiluxOne/.github@b8df96878ef0"
+}
