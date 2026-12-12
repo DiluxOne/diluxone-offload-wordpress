@@ -53,7 +53,7 @@ Want what is coming before it is released? The [**Development build**](https://g
 
 ### Coming: a hosted sync service (work in progress)
 
-A paid service is being built to sync your files to the cloud for you, from outside your server: <https://diluxone.com/plugins-wordpress/dilux-offload/>. It is not available yet. The plugin stays free and complete without it: nothing in the plugin is unlocked by it, and the plugin never contacts it until a later version ([5.0.0](docs/roadmap.md#500-diluxone-storage)) offers it as one more provider to choose. What stays free and what will be paid: [`docs/roadmap.md`](docs/roadmap.md#paid-outside-the-plugin).
+A paid service is being built to sync your files to the cloud for you, from outside your server: <https://diluxone.com/plugins-wordpress/dilux-offload/>. It is not available yet. The plugin stays free and complete without it: nothing in the plugin is unlocked by it, and the plugin never contacts it until a later version ([6.0.0](docs/roadmap.md#600-diluxone-storage)) offers it as one more provider to choose. What stays free and what will be paid: [`docs/roadmap.md`](docs/roadmap.md#paid-outside-the-plugin).
 
 ## Contribute
 

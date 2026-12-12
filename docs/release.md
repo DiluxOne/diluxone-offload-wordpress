@@ -49,7 +49,7 @@ The DiluxOne policy, the same in every DiluxOne repository ([DiluxOne/.github, C
 | `type:feat` | minor | 2.1.0 → 2.2.0 |
 | `type:breaking` | major | 2.3.0 → 3.0.0 |
 | `type:docs`, `type:test`, `type:ci`, `type:chore`, `type:refactor`, `type:style`, `type:build`, `type:revert` | none | nothing to release on its own |
-| `version:major`, `version:minor`, `version:patch` (set by a maintainer) | that bump, whatever the types say | migration between providers is 3.0.0 although nothing breaks |
+| `version:major`, `version:minor`, `version:patch` (set by a maintainer) | that bump, whatever the types say | migration between providers is 4.0.0 although nothing breaks |
 
 The highest bump among the merged pull requests wins. The three version markers (the `Version:` header and the `DILUXONE_OFFLOAD_VERSION` constant in `diluxone-offload.php`, `Stable tag:` in `readme.txt`) always name a real version: the last one released, or, in the release pull request and on `main` once it merged, the one being released. That pull request is the only one that moves them; the readme job of the checks holds every pull request to it (`scripts/release-markers.sh check`), and the release job refuses to deploy a commit whose markers name another version. Development builds stamp their own copies `<next>-dev.<N>`. The alignment check also accepts a pre-release suffix on `Version:` (`-dev`, `-alpha`, `-beta`, `-rc`, optionally `.N`) for those stamped copies.
 

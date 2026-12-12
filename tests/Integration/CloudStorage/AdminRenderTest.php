@@ -193,7 +193,7 @@ class AdminRenderTest extends IntegrationTestCase {
         $this->assertSame(['transfers', 'serving', 'logging'], array_keys($screens['settings']['tabs']));
         $this->assertSame(['health', 'system'], array_keys($screens['status']['tabs']));
         $this->assertArrayNotHasKey('tools', $screens, 'the Tools tab went out with import/export');
-        $this->assertArrayNotHasKey('filenames', $screens, 'Filenames is 4.0.0');
+        $this->assertArrayNotHasKey('filenames', $screens, 'Filenames is 7.0.0');
         foreach (self::VIEWS as [$page]) {
             $expected = $page === 'diluxone-offload' ? 'overview' : Admin::screen_for_page($page);
             $this->assertSame($expected, Admin::screen_for_page($page));
