@@ -137,7 +137,7 @@ UNIT_MIN_ENV   := -e COMPOSER=/app/$(UNIT_MIN_DIR)/composer.json -e COMPOSER_VEN
 UNIT_MIN_COMPOSER := $(DOCKER_RUN) $(UNIT_MIN_ENV) $(COMPOSER_IMAGE) composer
 
 .PHONY: test-unit-min
-test-unit-min: ## Unit suite on the oldest PHP the plugin supports (7.4), without the analysis tools, as CI.
+test-unit-min: i18n-compile ## Unit suite on the oldest PHP the plugin supports (7.4), without the analysis tools, as CI.
 	@mkdir -p $(UNIT_MIN_DIR) && cp composer.json $(UNIT_MIN_DIR)/composer.json
 	$(UNIT_MIN_COMPOSER) remove --dev --no-update --no-interaction --quiet $(ANALYSIS_ONLY)
 	$(UNIT_MIN_COMPOSER) config platform.php $(UNIT_MIN_PHP).0

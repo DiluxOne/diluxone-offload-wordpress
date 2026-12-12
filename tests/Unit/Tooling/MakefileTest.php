@@ -14,6 +14,10 @@ class MakefileTest extends TestCase {
 		$this->assertContains( 'i18n-compile', $this->prerequisites( 'test-unit' ) );
 	}
 
+	public function test_test_unit_min_compiles_the_catalogues_first(): void {
+		$this->assertContains( 'i18n-compile', $this->prerequisites( 'test-unit-min' ) );
+	}
+
 	/**
 	 * The prerequisites of a target of the Makefile: the names after the
 	 * colon of its rule line, up to its `##` help text.
