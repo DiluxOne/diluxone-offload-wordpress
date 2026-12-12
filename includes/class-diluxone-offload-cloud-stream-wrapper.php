@@ -379,9 +379,10 @@ class CloudStreamWrapper {
 	/**
 	 * Keep packages on disk on the core, plugin and theme update and install screens.
 	 *
-	 * The upgrader downloads, unpacks and (for an uploaded zip) stores its
-	 * packages through wp_upload_dir()'s path and basedir, which must stay
-	 * local; the page itself still shows media (the admin bar's site icon),
+	 * The upgrader works on local disk: it downloads to get_temp_dir(),
+	 * unpacks to wp-content/upgrade, and stores an uploaded plugin or theme
+	 * zip through wp_upload_dir()'s path and basedir, which must stay local
+	 * for it to be read back and cleaned up; the page itself still shows media (the admin bar's site icon),
 	 * whose URLs must keep pointing to the bucket. keep_paths_local() splits
 	 * the two halves for the rest of the request instead of dropping the
 	 * filter.
