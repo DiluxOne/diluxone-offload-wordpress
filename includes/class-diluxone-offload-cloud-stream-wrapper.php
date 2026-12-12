@@ -421,7 +421,7 @@ class CloudStreamWrapper {
 	/**
 	 * Filter WordPress upload directory to use cloud protocol
 	 *
-	 * path and basedir become diluxoneoffload:// and url and baseurl the
+	 * The path and basedir become diluxoneoffload:// and url and baseurl the
 	 * bucket's, except after keep_paths_local() (the update and install
 	 * screens), where path and basedir stay as WordPress gave them. A path
 	 * under wp-content/upgrade is never mapped, as extra safety.
