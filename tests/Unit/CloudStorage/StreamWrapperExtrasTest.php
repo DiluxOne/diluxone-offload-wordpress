@@ -35,6 +35,9 @@ class StreamWrapperExtrasTest extends TestCase {
 	}
 
 	protected function tearDown(): void {
+		// Clears the flag keep_paths_local() sets, which is static: it would
+		// otherwise reach the next test of the run.
+		CloudStreamWrapper::tear_down();
 		CloudStreamWrapper::unregister();
 		$this->resetHostCache();
 		unset( $GLOBALS['_test_wp_http'], $GLOBALS['_test_wp_http_log'], $GLOBALS['_test_wp_transients'], $GLOBALS['_test_wp_options'], $GLOBALS['_test_wp_hooks'] );
@@ -218,6 +221,49 @@ class StreamWrapperExtrasTest extends TestCase {
 		$this->assertNotEmpty( $GLOBALS['_test_wp_hooks']['filter']['upload_dir'] );
 		CloudStreamWrapper::tear_down();
 		$this->assertEmpty( $GLOBALS['_test_wp_hooks']['filter']['upload_dir'] );
+	}
+
+	/** Run what is hooked on an action, as WordPress's do_action() would. */
+	private function fire( string $hook ): void {
+		foreach ( $GLOBALS['_test_wp_hooks']['action'][ $hook ] ?? array() as $h ) {
+			call_user_func( $h['callback'] );
+		}
+	}
+
+	public function test_on_the_update_screens_paths_stay_local_and_urls_point_to_the_bucket(): void {
+		$native = array(
+			'path'    => '/srv/up/2026/09',
+			'url'     => 'http://site/up/2026/09',
+			'subdir'  => '/2026/09',
+			'basedir' => '/srv/up',
+			'baseurl' => 'http://site/up',
+			'error'   => false,
+		);
+		foreach ( array( 'load-update.php', 'load-update-core.php', 'load-plugin-install.php', 'load-theme-install.php' ) as $hook ) {
+			CloudStreamWrapper::tear_down();
+			CloudStreamWrapper::activate_offloading();
+			$this->fire( $hook );
+			$this->assertNotEmpty( $GLOBALS['_test_wp_hooks']['filter']['upload_dir'], $hook . ': the filter stays for the URLs' );
+
+			$dir = CloudStreamWrapper::filter_upload_dir( $native );
+			$this->assertSame( '/srv/up/2026/09', $dir['path'], $hook . ': packages are written on disk' );
+			$this->assertSame( '/srv/up', $dir['basedir'], $hook );
+			$this->assertSame( 'https://wrapacct.blob.core.windows.net/media/uploads/2026/09', $dir['url'], $hook . ': media URLs point to the bucket' );
+			$this->assertSame( 'https://wrapacct.blob.core.windows.net/media/uploads', $dir['baseurl'], $hook );
+		}
+	}
+
+	public function test_tear_down_and_deactivation_clear_the_local_paths_flag(): void {
+		$native = array( 'path' => '/srv/up', 'url' => 'u', 'subdir' => '', 'basedir' => '/srv/up', 'baseurl' => 'b', 'error' => false );
+		CloudStreamWrapper::activate_offloading();
+		$this->fire( 'load-update.php' );
+		CloudStreamWrapper::tear_down();
+		$this->assertSame( self::P . '://uploads', CloudStreamWrapper::filter_upload_dir( $native )['basedir'] );
+
+		CloudStreamWrapper::activate_offloading();
+		$this->fire( 'load-update.php' );
+		CloudStreamWrapper::deactivate_offloading();
+		$this->assertSame( self::P . '://uploads', CloudStreamWrapper::filter_upload_dir( $native )['basedir'] );
 	}
 
 	public function test_activating_twice_keeps_a_single_upload_dir_filter(): void {
