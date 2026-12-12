@@ -1,0 +1,9 @@
+{
+  "kind": "prd-seal",
+  "issue": 158,
+  "prd_sha256": "9242970e7d7cec4892fb621544c36732b6c2f721b250b0023cf88b4fbd52da23",
+  "prd": "### Problem\n\nThe repository has an open Dependabot alert (36, medium) on `glob` <= 14.0.5 in its development tooling's `package-lock.json`, and no pull request closes it.\n\n### Scope\n\n- Force `glob` >= 14.0.6 with `overrides` in `package.json`, next to the ones #149 added, and regenerate `package-lock.json`.\n- Check that every tool that pulls it in still works (`wp-env`, the end-to-end suite, the screenshots, the real-storage journeys).\n\n### Out of scope\n\nThe plugin's runtime (it has no npm dependencies), Composer dependencies, and the overrides #149 added.\n\n### Acceptance criteria\n\nC1: Given the updated `package-lock.json`, when `npm audit` runs, then it reports no vulnerability in `glob`.\nC2: Given this change merged, when the repository's Dependabot alerts are listed, then alert 36 is closed as fixed.\nC3: Given this change, when `make pre-pr` runs, then the end-to-end suite and every other step pass as on main.\n\n### Criticality\n\nNormal",
+  "accepted_by": "soydiloreto",
+  "at": "2026-12-12T21:14:00Z",
+  "policy": "DiluxOne/.github@b8df96878ef0"
+}
