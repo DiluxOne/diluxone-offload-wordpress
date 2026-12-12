@@ -63,4 +63,27 @@ class Issue158Test extends TestCase {
 			);
 		}
 	}
+
+	/**
+	 * The lockfile stays patched (and the alert stays closed) only while
+	 * package.json forces it: a lockfile regenerated without the override
+	 * would fall back to the range rimraf asks for, glob ^10.
+	 */
+	public function test_package_json_overrides_glob_to_a_patched_floor(): void {
+		$path = dirname( __DIR__, 3 ) . '/package.json';
+		$json = file_get_contents( $path );
+		$this->assertIsString( $json );
+		$package = json_decode( $json, true );
+		$this->assertIsArray( $package );
+		$this->assertArrayHasKey( 'overrides', $package );
+		$this->assertIsArray( $package['overrides'] );
+		$this->assertArrayHasKey( 'glob', $package['overrides'], 'package.json no longer overrides glob.' );
+		$range = (string) $package['overrides']['glob'];
+		$this->assertMatchesRegularExpression( '/^[\^~]?(>=\s*)?\d+\.\d+\.\d+$/', $range, 'The glob override is not a simple range with a floor: ' . $range );
+		$floor = (string) preg_replace( '/^[\^~]?(>=\s*)?/', '', $range );
+		$this->assertTrue(
+			version_compare( $floor, self::PATCHED, '>=' ),
+			sprintf( 'The glob override %s allows versions below the patched %s.', $range, self::PATCHED )
+		);
+	}
 }
