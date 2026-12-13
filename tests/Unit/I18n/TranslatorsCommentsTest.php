@@ -7,7 +7,8 @@ use PHPUnit\Framework\TestCase;
  * WP-CLI 3.x's `make-pot` attaches a translators comment to a translation
  * call only when the comment ends on the call's line or the line before it.
  * A comment written right before a ternary's `?` or `:` is lost, and `make i18n-check` fails on the string that has placeholders
- * but no comment. The extraction runs on a pinned WP-CLI image, so it does
+ * but no comment. The comments are written so that 2.x and 3.x both find
+ * them. The extraction runs on the WP-CLI tool-versions.env pins, so it does
  * not change under the checks without a pull request.
  */
 class TranslatorsCommentsTest extends TestCase {
@@ -40,11 +41,14 @@ class TranslatorsCommentsTest extends TestCase {
 		return dirname( __DIR__, 3 );
 	}
 
-	public function test_the_makefile_pins_wp_cli_to_an_explicit_3x_image(): void {
+	/** The version itself lives in tool-versions.env, which CI reads too (Tooling\ToolVersionsTest, #154). */
+	public function test_the_makefile_pins_wp_cli_to_the_versions_file(): void {
 		$makefile = (string) file_get_contents( self::root() . '/Makefile' );
 		$this->assertSame( 1, preg_match( '/^WP_CLI_IMAGE\s*\?=\s*(\S+)\s*$/m', $makefile, $m ), 'the Makefile sets a default WP_CLI_IMAGE' );
 		$this->assertNotSame( 'wordpress:cli', $m[1], 'the floating tag changes the extraction without a pull request' );
-		$this->assertMatchesRegularExpression( '/^wordpress:cli-3\.\d+(?:\.\d+)*$/', $m[1] );
+		$this->assertSame( 'wordpress:cli-$(WP_CLI_VERSION)', $m[1] );
+		$versions = (string) file_get_contents( self::root() . '/tool-versions.env' );
+		$this->assertMatchesRegularExpression( '/^WP_CLI_VERSION=\d+\.\d+\.\d+$/m', $versions );
 	}
 
 	public function test_every_string_with_placeholders_has_a_translators_comment_make_pot_reads(): void {

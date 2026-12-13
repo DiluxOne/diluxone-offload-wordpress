@@ -1,6 +1,6 @@
 # diluxone-offload — developer task runner.
 #
-# All PHP-based commands run inside the official `composer:2` Docker
+# All PHP-based commands run inside the official `composer` Docker
 # image by default. That keeps the host clean of plugin-specific PHP
 # extensions (dom, mbstring, xml, xmlwriter, etc.) which the standard
 # WSL `php-cli` build tends to lack. The Composer + dev-tooling
@@ -27,12 +27,15 @@ DOCKER ?= 1
 DOCKER_USER := $(shell id -u):$(shell id -g)
 DOCKER_RUN  := docker run --rm -u $(DOCKER_USER) -v $(CURDIR):/app -w /app
 
-# WP_CLI_IMAGE is pinned: a new WP-CLI changes what make-pot extracts.
-# Pin the floating tags via env override for reproducibility:
-#   make stan COMPOSER_IMAGE=composer:2.7
-COMPOSER_IMAGE ?= composer:2
-WP_CLI_IMAGE   ?= wordpress:cli-3.0.1
-PHP_IMAGE      ?= php:8.5-cli
+# Every tool a check uses is pinned in tool-versions.env, which the shared
+# workflows read too, so `make pre-pr` and CI run the same versions (#154):
+# a new WP-CLI changes what make-pot extracts. A bump changes that file
+# alone. An override still works for a one-off run, e.g.
+#   make stan COMPOSER_IMAGE=composer:<version>
+include tool-versions.env
+COMPOSER_IMAGE ?= composer:$(COMPOSER_VERSION)
+WP_CLI_IMAGE   ?= wordpress:cli-$(WP_CLI_VERSION)
+PHP_IMAGE      ?= php:$(PHP_CLI_VERSION)-cli
 
 # `--network host` lets the wordpress:cli container reach the wp-env
 # MySQL on the same host. It is unsupported on Docker Desktop for
@@ -343,7 +346,7 @@ test-all: test-unit test-integration test-e2e ## Unit + integration + end-to-end
 	@echo "✔ All three test levels passed."
 
 # -- Coverage ----------------------------------------------------------
-# Line coverage needs pcov, which neither composer:2 nor the wp-env image
+# Line coverage needs pcov, which neither the composer image nor the wp-env image
 # ships; `cov-image` builds a small php:8.3-cli with pcov, mysqli, gd and
 # imagick. The integration run borrows the wp-env tests container's volumes
 # and network so it sees the same WordPress, database and plugin checkout.
