@@ -56,4 +56,15 @@ class Issue163Test extends TestCase {
 		$this->assertMatchesRegularExpression( '/^\s*\*\s*Requires PHP:\s*8\.3\s*$/m', self::read( 'diluxone-offload.php' ) );
 		$this->assertStringContainsString( '* PHP 8.3 or higher.', $readme, 'The Installation requirements name PHP 8.3.' );
 	}
+
+	public function test_the_changelog_fragment_announces_the_breaking_change(): void {
+		$fragment = trim( self::read( 'changelog.d/163.md' ) );
+		$lines    = preg_split( '/\R/', $fragment );
+		$this->assertIsArray( $lines );
+		$this->assertCount( 1, $lines, 'changelog.d/163.md is a single bullet.' );
+		$this->assertStringStartsWith( '* Breaking changes:', $fragment );
+		$this->assertStringContainsString( 'PHP 8.3', $fragment );
+		$this->assertStringContainsString( 'upgrade PHP before updating', $fragment );
+		$this->assertStringNotContainsString( '3.0.0', $fragment, 'Issue162Test would take it for the 2.2.0 announcement.' );
+	}
 }
