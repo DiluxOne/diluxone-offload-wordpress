@@ -92,6 +92,17 @@ class Issue162Test extends TestCase {
 		$this->assertSame( array( 'readme.txt' ), self::announcement_sources( $fragments, $readme ) );
 	}
 
+	public function test_main_tree_announces_it_in_a_fragment(): void {
+		$readme    = "=== DiluxOne Offload ===\n\n== Changelog ==\n\n= 2.2.0 =\n\nUnreleased.\n\n"
+			. "* A file of exactly one byte now uploads.\n\n= 2.1.0 =\n\n* Enable Offloading looks for files added since the last sync first.\n";
+		$fragments = array(
+			'146.md' => "* The provider selector names its second option just \"S3-compatible storage\".\n",
+			'162.md' => self::ANNOUNCEMENT . "\n",
+		);
+
+		$this->assertSame( array( '162.md' ), self::announcement_sources( $fragments, $readme ) );
+	}
+
 	public function test_the_roadmap_gives_3_0_0_to_php_8_3_and_moves_the_majors_up(): void {
 		$roadmap = self::read( 'docs/roadmap.md' );
 
