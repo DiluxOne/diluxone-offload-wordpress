@@ -78,6 +78,12 @@ updates:
       time: "09:00"
       timezone: "America/Argentina/Buenos_Aires"
     open-pull-requests-limit: 3
+    # PHPUnit 13 needs PHP 8.4, and the dev tools are resolved for the
+    # plugin's minimum, PHP 8.3 (config.platform.php in composer.json). This
+    # goes when the minimum reaches 8.4.
+    ignore:
+      - dependency-name: "phpunit/phpunit"
+        versions: [">= 13"]
     groups:
       composer-dev:
         dependency-type: "development"

@@ -67,4 +67,30 @@ class Issue163Test extends TestCase {
 		$this->assertStringContainsString( 'upgrade PHP before updating', $fragment );
 		$this->assertStringNotContainsString( '3.0.0', $fragment, 'Issue162Test would take it for the 2.2.0 announcement.' );
 	}
+
+	public function test_package_json_still_overrides_the_alerted_transitive_packages(): void {
+		$package = json_decode( self::read( 'package.json' ), true );
+		$this->assertIsArray( $package );
+		$this->assertIsArray( $package['overrides'] ?? null );
+		foreach ( array( 'glob', 'http-cache-semantics', 'isomorphic-git', 'minimatch', 'qs' ) as $name ) {
+			$this->assertArrayHasKey( $name, $package['overrides'], 'package.json overrides ' . $name . ', which had a Dependabot alert.' );
+			$this->assertMatchesRegularExpression( '/^\^\d+\.\d+\.\d+$/', (string) $package['overrides'][ $name ] );
+		}
+	}
+
+	public function test_dependabot_does_not_propose_phpunit_13(): void {
+		$config = self::read( '.github/dependabot.yml' );
+		$start  = strpos( $config, 'package-ecosystem: "composer"' );
+		$this->assertNotFalse( $start, 'dependabot.yml has a composer entry.' );
+		$composer = substr( $config, $start );
+		$next     = strpos( $composer, 'package-ecosystem:', 1 );
+		if ( false !== $next ) {
+			$composer = substr( $composer, 0, $next );
+		}
+		$this->assertMatchesRegularExpression(
+			'/^\s*ignore:\s*\n\s*-\s*dependency-name:\s*"phpunit\/phpunit"\s*\n\s*versions:\s*\[\s*">=\s*13"\s*\]/m',
+			$composer,
+			'PHPUnit 13 needs PHP 8.4; the plugin\'s minimum is 8.3.'
+		);
+	}
 }
