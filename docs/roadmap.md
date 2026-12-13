@@ -36,7 +36,7 @@ What was planned as 2.1.0, 2.2.0 and 2.3.0, released together (all of it improve
 
 ### 3.0.0: PHP 8.3 minimum
 
-Decided on 12 December 2026 ([DiluxOne/.github#1108](https://github.com/DiluxOne/.github/issues/1108)). 3.0.0 raises `Requires PHP` from 7.4 to 8.3; it is announced in 2.2.0's changelog, so a site on an older PHP knows to upgrade PHP before updating. 2.x keeps working on PHP 7.4.
+Decided on 12 December 2026 ([DiluxOne/.github#1108](https://github.com/DiluxOne/.github/issues/1108)). 3.0.0 raises `Requires PHP` from 7.4 to 8.3 ([#163](https://github.com/DiluxOne/diluxone-offload-wordpress/issues/163)), a breaking change announced in 2.2.0's changelog, so a site on an older PHP knows to upgrade PHP before updating; WordPress does not offer 3.0.0 to a site on an older PHP, and 2.x keeps working on PHP 7.4.
 
 ### 4.0.0: migrating between providers
 

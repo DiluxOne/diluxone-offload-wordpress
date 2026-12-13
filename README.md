@@ -101,7 +101,7 @@ flowchart TB
         L0["setup<br/>composer · npm · Chromium · DiluxOne/.github at the callers' ref"]
         L1["lint · stan · psalm · design-lint<br/>PHPCS · PHPStan level 8 · Psalm taint · the design system's stylelint"]
         L1b["i18n-form · i18n-check · i18n-compile<br/>translations in the form that merges, extraction, compiled"]
-        L2["test-unit · test-unit-min · syntax<br/>unit tests on PHP 8.5 and 7.4, php -l from 7.4 to 8.5"]
+        L2["test-unit · test-unit-min · syntax<br/>unit tests on PHP 8.5 and 8.3, php -l from 8.3 to 8.5"]
         L3["readme-check · docs-check<br/>readme.txt, changelog fragments, version markers; links, retired names"]
         L6["plugin-check · review-rules<br/>wordpress.org's Plugin Check, strict; the kind's rules"]
         L5["integration and E2E, in build/pre-pr (8892/8893)<br/>PHPUnit on a network · Playwright, every screen, no cloud account"]
@@ -116,7 +116,7 @@ flowchart TB
         direction TB
         C1["Conventions and the accepted issue<br/>branch, title, commits, description, links (the organisation's)"]
         C3["Claude review<br/>risk, complexity and type labels (the organisation's)"]
-        C2["Fast suite<br/>syntax + unit tests on PHP 7.4 to 8.5 · PHPCS · PHPStan · Psalm · i18n · Plugin Check · review rules · readme and versions"]
+        C2["Fast suite<br/>syntax + unit tests on PHP 8.3 to 8.5 · PHPCS · PHPStan · Psalm · i18n · Plugin Check · review rules · readme and versions"]
         C4["Slow suite<br/>integration · end-to-end"]
         C5["Real-storage suites, single site and network<br/>S3 server in CI (forks too) · Azure · Cloudflare R2 · Backblaze B2 · Google Cloud Storage (repository keys)"]
         C1 --> C3
@@ -134,9 +134,9 @@ flowchart TB
 | --- | --- | --- |
 | Conventions: branch, title, commits, description, accepted issue | `make review-local` | ✅ |
 | PHPCS, PHPStan level 8, Psalm taint, unit tests on PHP 8.5 | `make check` | ✅ |
-| Unit tests on PHP 7.4 | `make test-unit-min` | ✅ |
-| Unit tests on PHP 8.0 to 8.4 | no | ✅ |
-| PHP syntax on every PHP from 7.4 to 8.5 | `make syntax` | ✅ |
+| Unit tests on PHP 8.3 | `make test-unit-min` | ✅ |
+| Unit tests on PHP 8.4 | no | ✅ |
+| PHP syntax on every PHP from 8.3 to 8.5 | `make syntax` | ✅ |
 | Translations in the form that merges | `make i18n-form` | ✅ |
 | readme.txt, changelog fragments, version markers | `make readme-check` | ✅ |
 | The design system's stylelint on changed CSS | `make design-lint` | ✅ |
