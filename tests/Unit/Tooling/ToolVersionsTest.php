@@ -109,6 +109,51 @@ class ToolVersionsTest extends TestCase {
 		}
 	}
 
+	/** What the scan for a typed version skips: dependencies, builds and the organisation's checkout. */
+	private const NOT_SCANNED = [ '.git', 'vendor', 'node_modules', 'build', '.dx-central', '.dx-io', '.dx-review', 'languages' ];
+
+	/**
+	 * A bump changes tool-versions.env alone: no other file of the repository
+	 * (the Makefile, the docs, the scripts, the workflows) types a version of
+	 * a pinned tool, so nothing else can change it or go stale beside it.
+	 */
+	public function test_no_other_file_types_a_tool_version(): void {
+		$versions = $this->versions();
+		$patterns = [
+			'/wordpress:cli-\d/',
+			'/composer:\d/',
+			'/wp-cli-\d/',
+			'/php:' . preg_quote( $versions['PHP_CLI_VERSION'], '/' ) . '-cli/',
+		];
+		$self  = realpath( __FILE__ );
+		$typed = [];
+		$files = new \RecursiveIteratorIterator(
+			new \RecursiveCallbackFilterIterator(
+				new \RecursiveDirectoryIterator( self::root(), \FilesystemIterator::SKIP_DOTS ),
+				static function ( \SplFileInfo $file ): bool {
+					return ! ( $file->isDir() && in_array( $file->getFilename(), self::NOT_SCANNED, true ) );
+				}
+			)
+		);
+		foreach ( $files as $file ) {
+			/** @var \SplFileInfo $file */
+			$path = $file->getPathname();
+			if ( ! $file->isFile() || realpath( $path ) === $self || 'tool-versions.env' === $file->getFilename()
+				|| 'package-lock.json' === $file->getFilename() || $file->getSize() > 1048576 ) {
+				continue;
+			}
+			$lines = (array) file( $path, FILE_IGNORE_NEW_LINES );
+			foreach ( $lines as $number => $line ) {
+				foreach ( $patterns as $pattern ) {
+					if ( preg_match( $pattern, (string) $line ) ) {
+						$typed[] = substr( $path, strlen( self::root() ) + 1 ) . ':' . ( $number + 1 );
+					}
+				}
+			}
+		}
+		$this->assertSame( [], $typed, 'a tool version typed outside tool-versions.env' );
+	}
+
 	public function test_the_versions_file_does_not_ship(): void {
 		$distignore = (string) file_get_contents( self::root() . '/.distignore' );
 		$this->assertSame( 1, preg_match( '/^tool-versions\.env\s*$/m', $distignore ), '.distignore lists tool-versions.env' );
