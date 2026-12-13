@@ -149,6 +149,8 @@ CI: the fast suite's **WordPress Plugin Check** job, on the shipped tree; `make 
 
 If you ever submit a new version of the plugin to wp.org, the same checks run there. CI catches them earlier so a wp.org reviewer never has to.
 
+**A new WordPress.** When a WordPress release ships, strict Plugin Check fails every branch on the old `Tested up to:` of `readme.txt`. The bot opens the issue to raise it in this repository (and in every other WordPress plugin of the organisation) the day the release ships, so it is work on its own issue, not a surprise in each open pull request. `Tested up to` is raised only after the suites ran against the new WordPress; Plugin Check stays strict.
+
 ## Running everything at once
 
 ```bash
