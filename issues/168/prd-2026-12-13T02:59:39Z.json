@@ -1,0 +1,9 @@
+{
+  "kind": "prd-seal",
+  "issue": 168,
+  "prd_sha256": "85399b828df06fd74e8dd400cd8faa4660f432ecf3b3a58800857fb83e63c6d8",
+  "prd": "### Problem\n\n`tests/Unit/Repro/Issue162Test.php` fails on the release pull request, which is correct, because it looks for the announcement only in `changelog.d/` and not in `readme.txt`'s changelog, where the release writes it.\n\n### Scope\n\n- The test passes when the announcement that 3.0.0 requires PHP 8.3 is either in a fragment under `changelog.d/` or in `readme.txt`'s `== Changelog ==` section, and fails when it is in neither.\n\n### Out of scope\n\nThe release tooling, the changelog's text, the version markers and any other test.\n\n### Acceptance criteria\n\nC1: Given the tree of the release pull request (no fragment, the announcement under `= 2.2.0 =` in `readme.txt`), when the unit suite runs, then `Issue162Test` passes.\nC2: Given `main` before the release (the fragment `changelog.d/162.md`), when the unit suite runs, then `Issue162Test` passes.\nC3: Given a tree with neither the fragment nor the line in `readme.txt`, when the test runs, then it fails.\n\n### Criticality\n\nCritical",
+  "accepted_by": "soydiloreto",
+  "at": "2026-12-13T02:59:39Z",
+  "policy": "DiluxOne/.github@e8f906b968b2"
+}
