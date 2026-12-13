@@ -131,14 +131,14 @@ test-unit: i18n-compile ## Run only the unit-test suite (no WordPress runtime).
 # in a vendor of its own, build/unit-min/vendor, which tests/bootstrap.php
 # loads when COMPOSER_VENDOR_DIR names it. The list is the pack's
 # `php.analysis-only` (kinds/wordpress-plugin/pack.yml in DiluxOne/.github).
-UNIT_MIN_PHP   := 7.4
+UNIT_MIN_PHP   := 8.3
 UNIT_MIN_DIR   := build/unit-min
 ANALYSIS_ONLY  := vimeo/psalm humanmade/psalm-plugin-wordpress phpstan/phpstan phpstan/extension-installer szepeviktor/phpstan-wordpress
 UNIT_MIN_ENV   := -e COMPOSER=/app/$(UNIT_MIN_DIR)/composer.json -e COMPOSER_VENDOR_DIR=/app/$(UNIT_MIN_DIR)/vendor
 UNIT_MIN_COMPOSER := $(DOCKER_RUN) $(UNIT_MIN_ENV) $(COMPOSER_IMAGE) composer
 
 .PHONY: test-unit-min
-test-unit-min: i18n-compile ## Unit suite on the oldest PHP the plugin supports (7.4), without the analysis tools, as CI.
+test-unit-min: i18n-compile ## Unit suite on the oldest PHP the plugin supports (8.3), without the analysis tools, as CI.
 	@mkdir -p $(UNIT_MIN_DIR) && cp composer.json $(UNIT_MIN_DIR)/composer.json
 	$(UNIT_MIN_COMPOSER) remove --dev --no-update --no-interaction --quiet $(ANALYSIS_ONLY)
 	$(UNIT_MIN_COMPOSER) config platform.php $(UNIT_MIN_PHP).0

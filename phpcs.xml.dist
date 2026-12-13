@@ -3,7 +3,7 @@
     <description>
         WordPress Coding Standards configuration for the DiluxOne Offload plugin.
         Strict mode — runs the full WordPress ruleset (Core + Docs + Extra) plus
-        PHP 7.4+ compatibility checks. No baseline.
+        PHP 8.3+ compatibility checks. No baseline.
     </description>
 
     <!-- Files / paths to scan -->
@@ -159,7 +159,7 @@
     <!-- Plugin minimum WordPress version -->
     <config name="minimum_supported_wp_version" value="5.1"/>
 
-    <!-- PHP compatibility: must run cleanly on PHP 7.4 and up -->
-    <config name="testVersion" value="7.4-"/>
+    <!-- PHP compatibility: must run cleanly on PHP 8.3 and up -->
+    <config name="testVersion" value="8.3-"/>
     <rule ref="PHPCompatibilityWP"/>
 </ruleset>

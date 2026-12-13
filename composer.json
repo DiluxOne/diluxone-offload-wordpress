@@ -9,7 +9,7 @@
         "source": "https://github.com/DiluxOne/diluxone-offload-wordpress"
     },
     "require": {
-        "php": ">=7.4"
+        "php": ">=8.3"
     },
     "require-dev": {
         "brain/monkey": "^2.7",
@@ -30,6 +30,9 @@
         }
     },
     "config": {
+        "platform": {
+            "php": "8.3.0"
+        },
         "sort-packages": true,
         "allow-plugins": {
             "dealerdirect/phpcodesniffer-composer-installer": true,
