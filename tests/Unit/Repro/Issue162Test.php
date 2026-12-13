@@ -11,6 +11,9 @@ use PHPUnit\Framework\TestCase;
  */
 class Issue162Test extends TestCase {
 
+	/** The bullet changelog.d/162.md adds, which the release moves into readme.txt. */
+	private const ANNOUNCEMENT = '* The next major version, 3.0.0, will require PHP 8.3 or newer. If your site runs an older PHP, upgrade PHP before updating to 3.0.0; 2.2.x keeps working on PHP 7.4.';
+
 	private static function root(): string {
 		return dirname( __DIR__, 3 );
 	}
@@ -23,22 +26,70 @@ class Issue162Test extends TestCase {
 		return $text;
 	}
 
-	public function test_a_changelog_fragment_announces_php_8_3_for_3_0_0(): void {
-		$fragments = glob( self::root() . '/changelog.d/*.md' );
-		self::assertIsArray( $fragments );
+	/**
+	 * Where the announcement that 3.0.0 requires PHP 8.3 is: every fragment
+	 * that says it (each asserted to be a single "* " bullet), and readme.txt
+	 * when a "* " bullet of its == Changelog == section says it. The release
+	 * moves the fragments into readme.txt's changelog (#168), so either counts.
+	 *
+	 * @param array<string, string> $fragments Basename => contents of changelog.d/*.md.
+	 * @param string                $readme    Contents of readme.txt.
+	 * @return list<string> The fragments' basenames, and 'readme.txt', that announce it.
+	 */
+	private static function announcement_sources( array $fragments, string $readme ): array {
 		$found = array();
-		foreach ( $fragments as $path ) {
-			$text = trim( (string) file_get_contents( $path ) );
-			if ( false === strpos( $text, '3.0.0' ) || false === strpos( $text, 'PHP 8.3' ) ) {
+		foreach ( $fragments as $name => $text ) {
+			$text = trim( $text );
+			if ( ! self::announces( $text ) ) {
 				continue;
 			}
-			$found[] = basename( $path );
+			$found[] = (string) $name;
 			$lines   = preg_split( '/\R/', $text );
 			self::assertIsArray( $lines );
-			$this->assertCount( 1, $lines, basename( $path ) . ' must be a single bullet' );
-			$this->assertStringStartsWith( '* ', $text, basename( $path ) . ' must be a "* " bullet' );
+			self::assertCount( 1, $lines, $name . ' must be a single bullet' );
+			self::assertStringStartsWith( '* ', $text, $name . ' must be a "* " bullet' );
 		}
-		$this->assertNotEmpty( $found, 'No fragment under changelog.d/ says that 3.0.0 will require PHP 8.3.' );
+
+		if ( preg_match( '/^==\s*Changelog\s*==[ \t]*$/mi', $readme, $heading, PREG_OFFSET_CAPTURE ) ) {
+			$section = substr( $readme, $heading[0][1] + strlen( $heading[0][0] ) );
+			if ( preg_match( '/^==\s.*\s==[ \t]*$/m', $section, $next, PREG_OFFSET_CAPTURE ) ) {
+				$section = substr( $section, 0, $next[0][1] );
+			}
+			preg_match_all( '/^\* .*$/m', $section, $bullets );
+			foreach ( $bullets[0] as $bullet ) {
+				if ( self::announces( $bullet ) ) {
+					$found[] = 'readme.txt';
+					break;
+				}
+			}
+		}
+
+		return $found;
+	}
+
+	private static function announces( string $text ): bool {
+		return false !== strpos( $text, '3.0.0' ) && false !== strpos( $text, 'PHP 8.3' );
+	}
+
+	public function test_the_tree_announces_php_8_3_for_3_0_0(): void {
+		$paths = glob( self::root() . '/changelog.d/*.md' );
+		self::assertIsArray( $paths );
+		$fragments = array();
+		foreach ( $paths as $path ) {
+			$fragments[ basename( $path ) ] = (string) file_get_contents( $path );
+		}
+		$this->assertNotEmpty(
+			self::announcement_sources( $fragments, self::read( 'readme.txt' ) ),
+			'Neither a fragment under changelog.d/ nor readme.txt\'s == Changelog == says that 3.0.0 will require PHP 8.3.'
+		);
+	}
+
+	public function test_the_release_tree_announces_it_in_readme_changelog(): void {
+		$readme = "=== DiluxOne Offload ===\n\n== Description ==\n\nOffloads media.\n\n== Changelog ==\n\n= 2.2.0 =\n\n"
+			. "* A file of exactly one byte now uploads.\n" . self::ANNOUNCEMENT . "\n\n= 2.1.0 =\n\n* Enable Offloading looks for files added since the last sync first.\n";
+		$fragments = array();
+
+		$this->assertSame( array( 'readme.txt' ), self::announcement_sources( $fragments, $readme ) );
 	}
 
 	public function test_the_roadmap_gives_3_0_0_to_php_8_3_and_moves_the_majors_up(): void {
