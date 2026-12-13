@@ -100,4 +100,19 @@ class Issue163Test extends TestCase {
 		$this->assertMatchesRegularExpression( '/^test-unit-min:.*\n(?:\t.*\n)*\t.*php:\$\(UNIT_MIN_PHP\)-cli .*phpunit/m', $makefile );
 		$this->assertMatchesRegularExpression( '/^test-unit-min:.*supports \(8\.3\)/m', $makefile );
 	}
+
+	public function test_2_2_0_announced_php_8_3_and_is_released(): void {
+		$readme = self::read( 'readme.txt' );
+		$this->assertSame( 1, preg_match( '/^==\s*Changelog\s*==[ \t]*$/mi', $readme, $heading, PREG_OFFSET_CAPTURE ) );
+		$changelog = substr( $readme, $heading[0][1] + strlen( $heading[0][0] ) );
+
+		$this->assertSame( 1, preg_match( '/^= 2\.2\.0 =[ \t]*$/m', $changelog, $entry, PREG_OFFSET_CAPTURE ), 'readme.txt has a 2.2.0 entry.' );
+		$section = substr( $changelog, $entry[0][1] + strlen( $entry[0][0] ) );
+		if ( preg_match( '/^=\s.*\s=[ \t]*$/m', $section, $next, PREG_OFFSET_CAPTURE ) ) {
+			$section = substr( $section, 0, $next[0][1] );
+		}
+
+		$this->assertDoesNotMatchRegularExpression( '/^Unreleased\.\s*$/m', $section, '2.2.0 has been released.' );
+		$this->assertMatchesRegularExpression( '/^\* .*3\.0\.0.*PHP 8\.3/m', $section, '2.2.0 announces that 3.0.0 requires PHP 8.3.' );
+	}
 }
