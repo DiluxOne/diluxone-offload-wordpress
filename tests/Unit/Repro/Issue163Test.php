@@ -49,4 +49,11 @@ class Issue163Test extends TestCase {
 	public function test_the_makefile_minimum_php_is_8_3(): void {
 		$this->assertMatchesRegularExpression( '/^UNIT_MIN_PHP\s*:=\s*8\.3\s*$/m', self::read( 'Makefile' ) );
 	}
+
+	public function test_readme_and_the_main_file_require_php_8_3(): void {
+		$readme = self::read( 'readme.txt' );
+		$this->assertMatchesRegularExpression( '/^Requires PHP:\s*8\.3\s*$/m', $readme );
+		$this->assertMatchesRegularExpression( '/^\s*\*\s*Requires PHP:\s*8\.3\s*$/m', self::read( 'diluxone-offload.php' ) );
+		$this->assertStringContainsString( '* PHP 8.3 or higher.', $readme, 'The Installation requirements name PHP 8.3.' );
+	}
 }
