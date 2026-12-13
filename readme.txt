@@ -4,7 +4,7 @@ Tags: s3, offload, azure, cloud storage, uploads
 Requires at least: 5.1
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.1.0
+Stable tag: 2.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -246,9 +246,11 @@ Requirements: PHP `ext-openssl` (enabled by default on virtually every host).
 
 == Changelog ==
 
-= 2.2.0 =
 
-Unreleased.
+= 2.2.0 =
+* A download from Google Cloud Storage is checked against the stored object and never keeps an old cached copy of a file that was overwritten: Google's cache could answer with the earlier bytes, which were written to the server as if they were current.
+* With offloading on, the site icon and other media no longer show broken on Dashboard > Updates and the plugin and theme install screens: their URLs point to the bucket there too, while updates and installs keep working on the server's disk as before.
+* The next major version, 3.0.0, will require PHP 8.3 or newer. If your site runs an older PHP, upgrade PHP before updating to 3.0.0; 2.2.x keeps working on PHP 7.4.
 
 * A file of exactly one byte, or one byte over a whole number of upload parts, whose last byte is the character 0 now uploads. WordPress' HTTP library sent that byte as no body at all, and the storage service refused the upload (a 411 from Google Cloud Storage) or waited for it until the transfer timeout.
 * The provider selector on Cloud Provider › Connection names its second option just "S3-compatible storage", without the list of providers that made the open dropdown wider than the page.
