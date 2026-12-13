@@ -47,6 +47,8 @@ The version of every tool a check uses (WP-CLI, Composer, the PHP the analysis t
 
 Every day `plugin-checks.yml` runs everything on `main` whatever changed, against today's WordPress and tools, as *Run workflow* does by hand. A check that starts failing with nothing merged (a new WordPress, a new tool, a service that changed) is found that day, not by the next pull request: the shared `weekly-failure.yml` opens one issue in this repository, Type Bug, with the run linked, and each later failing run is added to that same issue while it is open, so a failure that lasts a week is one issue, not seven. The real-storage suites run in it too, so they use the storage accounts' quota every day.
 
+A pull request does not stop for a failure it did not cause. Before the autopilot stops on a failing check, it runs that check at the head of `main`. When it fails there too, the cause is outside the pull request: the autopilot links the issue of the daily run's failure (opening it if there is none), adds no `needs-human`, waits, and runs the check again on its own when that issue closes. A failure only the branch has is still the pull request's to fix.
+
 ## Unit tests
 
 Located in [`tests/Unit/`](../tests/Unit/). They run in pure PHP without WordPress — `brain/monkey` stubs out `__()`, `apply_filters`, etc., so a unit test can exercise a class method without booting WordPress.
