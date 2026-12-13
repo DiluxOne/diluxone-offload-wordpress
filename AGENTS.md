@@ -152,7 +152,10 @@ paid review and a round of waiting.
    workflows call), and it runs the slow suites in a WordPress of its own
    (`build/pre-pr`, ports 8892/8893, apart from `make env`'s), which it
    removes at the end whether a step passed or failed, so the next run
-   starts from the same state. One after the other, stopping at the first
+   starts from the same state. Its Docker images run each tool at the
+   version `tool-versions.env` pins, the file CI reads too, so a check
+   finds here what it finds there; a new version is a pull request that
+   changes that file alone. One after the other, stopping at the first
    failure, it runs what the pull request and the merge queue run: PHPCS,
    PHPStan level 8, Psalm taint, the design system's stylelint on the CSS
    the branch changes, the translations in the form that merges (and
