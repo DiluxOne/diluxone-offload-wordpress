@@ -110,7 +110,7 @@ class ToolVersionsTest extends TestCase {
 	}
 
 	/** What the scan for a typed version skips: dependencies, builds and the organisation's checkout. */
-	private const NOT_SCANNED = [ '.git', 'vendor', 'node_modules', 'build', '.dx-central', '.dx-io', '.dx-review', 'languages' ];
+	private const NOT_SCANNED = [ '.git', 'vendor', 'node_modules', 'build', '.dx-central', '.dx-io', '.dx-review', 'languages', 'test-results', 'playwright-report', 'coverage', '.phpunit.cache' ];
 
 	/**
 	 * A bump changes tool-versions.env alone: no other file of the repository
