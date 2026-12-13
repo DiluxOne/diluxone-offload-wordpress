@@ -93,4 +93,11 @@ class Issue163Test extends TestCase {
 			'PHPUnit 13 needs PHP 8.4; the plugin\'s minimum is 8.3.'
 		);
 	}
+
+	public function test_the_minimum_php_unit_target_runs_on_php_8_3(): void {
+		$makefile = self::read( 'Makefile' );
+		$this->assertMatchesRegularExpression( '/^UNIT_MIN_PHP\s*:=\s*8\.3\s*$/m', $makefile );
+		$this->assertMatchesRegularExpression( '/^test-unit-min:.*\n(?:\t.*\n)*\t.*php:\$\(UNIT_MIN_PHP\)-cli .*phpunit/m', $makefile );
+		$this->assertMatchesRegularExpression( '/^test-unit-min:.*supports \(8\.3\)/m', $makefile );
+	}
 }
