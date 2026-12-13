@@ -43,6 +43,10 @@ The Claude review and the Azure real-storage suite need the organisation's keys,
 
 The version of every tool a check uses (WP-CLI, Composer, the PHP the analysis tools run on) is in one file at the root, [`tool-versions.env`](../tool-versions.env), one `NAME=version` line per tool, next to `.wp-env.json`, which pins WordPress the same way. The Makefile, and so `make pre-pr`, builds its images from it, and the shared workflows read the same file, so a check finds the same thing on this machine and in CI. No image floats: a new WP-CLI changed what `make-pot` warns about, and with a floating tag `make pre-pr` failed on `main` while CI passed (#154). A new version is a pull request that changes `tool-versions.env` alone and runs every check; `tests/Unit/Tooling/ToolVersionsTest.php` fails when the Makefile does not take an image from the file, or when another file types a tool version. The file does not ship (`.distignore`).
 
+## When a check fails on `main`
+
+Every day `plugin-checks.yml` runs everything on `main` whatever changed, against today's WordPress and tools, as *Run workflow* does by hand. A check that starts failing with nothing merged (a new WordPress, a new tool, a service that changed) is found that day, not by the next pull request: the shared `weekly-failure.yml` opens one issue in this repository, Type Bug, with the run linked, and each later failing run is added to that same issue while it is open, so a failure that lasts a week is one issue, not seven. The real-storage suites run in it too, so they use the storage accounts' quota every day.
+
 ## Unit tests
 
 Located in [`tests/Unit/`](../tests/Unit/). They run in pure PHP without WordPress — `brain/monkey` stubs out `__()`, `apply_filters`, etc., so a unit test can exercise a class method without booting WordPress.
