@@ -104,7 +104,7 @@ flowchart TB
         L2["test-unit · test-unit-min · syntax<br/>unit tests on PHP 8.5 and 7.4, php -l from 7.4 to 8.5"]
         L3["readme-check · docs-check<br/>readme.txt, changelog fragments, version markers; links, retired names"]
         L6["plugin-check · review-rules<br/>wordpress.org's Plugin Check, strict; the kind's rules"]
-        L5["integration and E2E, in build/pre-pr (8892/8893)<br/>PHPUnit on a network · Playwright, every screen, no cloud account"]
+        L5["integration and E2E, in wp-envs of their own<br/>PHPUnit on a single site and a network (build/pre-pr) · Playwright, every screen, no cloud account (build/pre-pr-e2e, 8892/8893)"]
         L7["make review-local<br/>conventions · accepted issue · risk floor · Claude review"]
         L0 --> L1 --> L1b --> L2 --> L3 --> L6 --> L5 --> L7
         L8["optional: make s3-up && make test-real REAL_PROVIDER=s3<br/>real-storage journeys on a local S3 server, no keys"]
