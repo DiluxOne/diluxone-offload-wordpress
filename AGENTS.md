@@ -159,10 +159,15 @@ paid review and a round of waiting.
    `make pre-pr` is the one check before a pull request. It needs nothing
    started before it: on a fresh clone it installs what it uses (composer,
    npm, Chromium, the organisation's scripts at the ref this repository's
-   workflows call), and it runs the slow suites in a WordPress of its own
-   (`build/pre-pr`, ports 8892/8893, apart from `make env`'s), which it
-   removes at the end whether a step passed or failed, so the next run
-   starts from the same state. One after the other, stopping at the first
+   workflows call), and it runs the slow suites in WordPress environments
+   of its own (`build/pre-pr-e2e`, ports 8892/8893, for the end-to-end
+   suite, and `build/pre-pr` for the integration suite, apart from
+   `make env`'s), which it removes at the end whether a step passed or
+   failed, so the next run starts from the same state; every PHP step runs
+   in a container. It has two parts: this Makefile's (`pre-pr-own`) first,
+   then the organisation's (`dx.mk`, kept in step by DiluxOne/.github; the
+   steps the first part runs itself are named in `pre-pr-own:` of
+   `.github/review-policy.yml`). One after the other, stopping at the first
    failure, it runs what the pull request and the merge queue run: PHPCS,
    PHPStan level 8, Psalm taint, the design system's stylelint on the CSS
    the branch changes, the translations in the form that merges (and
