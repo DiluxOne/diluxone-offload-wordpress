@@ -54,7 +54,7 @@ composer lint
 composer stan
 composer psalm:taint
 KIND=wordpress-plugin python3 "$$central/scripts/unit-suite.py" run
-if [ -d languages ]; then bash "$$central/scripts/plugin-i18n.sh" check languages; fi
+if [ -d languages ]; then bash "$$central/scripts/plugin-i18n.sh" check .; fi
 npm ci --no-audit --no-fund
 bash "$$central/kinds/wordpress-plugin/offline-setup.sh" apply
 WP_ENV_CORE=$$(bash "$$central/kinds/wordpress-plugin/wp-core.sh")
