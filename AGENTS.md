@@ -168,9 +168,11 @@ paid review and a round of waiting.
    suite, and `build/pre-pr` for the integration suite, apart from
    `make env`'s), which it removes at the end whether a step passed or
    failed, so the next run starts from the same state; every PHP step runs
-   in a container. It has two parts: this Makefile's (`pre-pr-own`) first,
-   then the organisation's (`dx.mk`, kept in step by DiluxOne/.github; the
-   steps the first part runs itself are named in `pre-pr-own:` of
+   in a container, and WP-CLI at the version DiluxOne/.github pins once
+   in its `tools/versions.yml`, which CI reads too, so the string
+   extraction finds here what it finds there. It has two parts: this
+   Makefile's (`pre-pr-own`) first, then the organisation's (`dx.mk`,
+   kept in step by DiluxOne/.github; the steps the first part runs itself are named in `pre-pr-own:` of
    `.github/review-policy.yml`). One after the other, stopping at the first
    failure, it runs what the pull request and the merge queue run: PHPCS,
    PHPStan level 8, Psalm taint, the design system's stylelint on the CSS
