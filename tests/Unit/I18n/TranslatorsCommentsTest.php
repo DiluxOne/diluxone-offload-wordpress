@@ -8,8 +8,9 @@ use PHPUnit\Framework\TestCase;
  * call only when the comment ends on the call's line or the line before it.
  * A comment written right before a ternary's `?` or `:` is lost, and `make i18n-check` fails on the string that has placeholders
  * but no comment. The comments are written so that 2.x and 3.x both find
- * them. The extraction runs on the WP-CLI tool-versions.env pins, so it does
- * not change under the checks without a pull request.
+ * them. The extraction runs on the WP-CLI the organisation pins once, in
+ * DiluxOne/.github's tools/versions.yml (installed by its scripts/tool.sh),
+ * so it does not change under the checks without a pull request.
  */
 class TranslatorsCommentsTest extends TestCase {
 
@@ -41,14 +42,19 @@ class TranslatorsCommentsTest extends TestCase {
 		return dirname( __DIR__, 3 );
 	}
 
-	/** The version itself lives in tool-versions.env, which CI reads too (Tooling\ToolVersionsTest, #154). */
-	public function test_the_makefile_pins_wp_cli_to_the_versions_file(): void {
+	/**
+	 * The WP-CLI version is pinned once, in DiluxOne/.github's tools/versions.yml,
+	 * which CI reads too (#154): the Makefile installs it with that repository's
+	 * tool.sh and runs it in its own PHP image, and types no WP-CLI version or
+	 * image of its own (a floating `wordpress:cli` changed the extraction).
+	 */
+	public function test_the_makefile_installs_the_organisations_pinned_wp_cli(): void {
 		$makefile = (string) file_get_contents( self::root() . '/Makefile' );
-		$this->assertSame( 1, preg_match( '/^WP_CLI_IMAGE\s*\?=\s*(\S+)\s*$/m', $makefile, $m ), 'the Makefile sets a default WP_CLI_IMAGE' );
-		$this->assertNotSame( 'wordpress:cli', $m[1], 'the floating tag changes the extraction without a pull request' );
-		$this->assertSame( 'wordpress:cli-$(WP_CLI_VERSION)', $m[1] );
-		$versions = (string) file_get_contents( self::root() . '/tool-versions.env' );
-		$this->assertMatchesRegularExpression( '/^WP_CLI_VERSION=\d+\.\d+\.\d+$/m', $versions );
+		$this->assertMatchesRegularExpression( '#scripts/tool\.sh"? wp-cli "?\$\(WP_CLI_PHAR\)#', $makefile, 'the Makefile installs WP-CLI with the organisation\'s tool.sh' );
+		$this->assertSame( 1, preg_match( '/^WP_CLI_PHAR\s*\?=\s*(\S+)\s*$/m', $makefile, $m ), 'the Makefile sets where the WP-CLI phar goes' );
+		$this->assertStringStartsWith( 'build/', $m[1], 'the phar goes under build/, which never ships' );
+		$this->assertDoesNotMatchRegularExpression( '/wordpress:cli|WP_CLI_IMAGE|wp-cli-\d|WP_CLI_VERSION/', $makefile, 'the Makefile names no WP-CLI image or version of its own' );
+		$this->assertMatchesRegularExpression( '/^WP_CLI\s*:?=\s*\$\(DOCKER_RUN\).*\$\(PHP_IMAGE\) php .*\$\(WP_CLI_PHAR\)\s*$/m', $makefile, 'the phar runs in the repository\'s PHP image' );
 	}
 
 	public function test_every_string_with_placeholders_has_a_translators_comment_make_pot_reads(): void {

@@ -33,9 +33,6 @@ composer.lock
 .wp-env.json
 .wp-env.override.json
 
-# The version of every tool a check uses (read by the Makefile and the workflows)
-tool-versions.env
-
 # Linters / static analysis configuration and caches
 phpcs.xml
 phpcs.xml.dist
