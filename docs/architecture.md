@@ -194,7 +194,7 @@ The failure modes that have actually shown up in this codebase, or are likely to
 - **Hardcoded English strings inside `templates/`.** Templates are the most common place for accidental untranslated strings.
 - **Logging credentials.** Any `Logger::*` or `error_log` line that includes a `provider_config`, `access_key`, `api_key`, `password`, decrypted ciphertext, or `print_r($config)` is a defect.
 - **Direct `error_log()` calls outside `Logger`.** Defect.
-- **PHP 8.0+ syntax slipping in.** Named args, `match`, nullsafe, etc. — flag and reject.
+- **PHP 8.4+ syntax slipping in.** Property hooks, asymmetric visibility, `new` without parentheses in a chain, or a function added after 8.3 without a `function_exists()` guard — flag and reject.
 - **New top-level plugin states.** Push back hard unless justified.
 - **File handles or stream resources not closed.** In `class-diluxone-offload-sync-manager.php` and the stream wrapper, leaks compound under high upload counts.
 - **`$wpdb` queries inside loops.** Suggest batching when you see a `foreach { $wpdb->... }` pattern in a non-trivial loop.

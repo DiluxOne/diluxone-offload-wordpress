@@ -43,7 +43,7 @@ class Issue163Test extends TestCase {
 	public function test_composer_requires_and_resolves_for_php_8_3(): void {
 		$composer = self::composer();
 		$this->assertSame( '>=8.3', $composer['require']['php'] ?? null );
-		$this->assertSame( '8.3.0', $composer['config']['platform']['php'] ?? null );
+		$this->assertSame( '8.3.16', $composer['config']['platform']['php'] ?? null );
 	}
 
 	public function test_the_makefile_minimum_php_is_8_3(): void {
@@ -80,9 +80,8 @@ class Issue163Test extends TestCase {
 
 	public function test_dependabot_does_not_propose_phpunit_13(): void {
 		$config = self::read( '.github/dependabot.yml' );
-		$start  = strpos( $config, 'package-ecosystem: "composer"' );
-		$this->assertNotFalse( $start, 'dependabot.yml has a composer entry.' );
-		$composer = substr( $config, $start );
+		$this->assertSame( 1, preg_match( '/package-ecosystem:\s*"?composer"?/', $config, $match, PREG_OFFSET_CAPTURE ), 'dependabot.yml has a composer entry.' );
+		$composer = substr( $config, (int) $match[0][1] );
 		$next     = strpos( $composer, 'package-ecosystem:', 1 );
 		if ( false !== $next ) {
 			$composer = substr( $composer, 0, $next );

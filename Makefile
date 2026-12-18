@@ -435,7 +435,7 @@ docs-check: ## Relative links in every Markdown file resolve, and no retired pro
 # one after the other, stopping at the first failure. It has two parts:
 #
 # - `pre-pr-own`, this Makefile's own steps, first: what the organisation's
-#   part does not run (the design system, PHP 7.4, syntax on every PHP,
+#   part does not run (the design system, PHP 8.3, syntax on every PHP,
 #   readme.txt and the markers, the docs, Plugin Check) and the E2E suite,
 #   whose specs call wp-env from the checkout, in a wp-env of its own,
 #   build/pre-pr-e2e on ports 8892/8893 (apart from `make env`'s 8888/8889,
@@ -449,7 +449,7 @@ docs-check: ## Relative links in every Markdown file resolve, and no retired pro
 #   `pre-pr-own:` in .github/review-policy.yml names what it leaves to us.
 #
 # It needs nothing started before it. What stays on GitHub: CodeQL, the unit
-# tests on PHP 8.0 to 8.4 and the real-storage suites. The Claude review is
+# tests on PHP 8.4 and the real-storage suites. The Claude review is
 # not in it: `dx check` runs it after this, or `make review-local`.
 GITHUB_REPO      := DiluxOne/diluxone-offload-wordpress
 MAIN_FILE        := diluxone-offload.php
