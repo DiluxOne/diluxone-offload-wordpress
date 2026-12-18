@@ -176,7 +176,7 @@ paid review and a round of waiting.
    PHPStan level 8, Psalm taint, the design system's stylelint on the CSS
    the branch changes, the translations in the form that merges (and
    compiled), the string extraction CI fails on any warning of
-   (`make i18n-check`), the unit tests on the tools' PHP and on PHP 7.4,
+   (`make i18n-check`), the unit tests on the tools' PHP and on PHP 8.3,
    the minimum, `php -l` on every supported PHP, `readme.txt` and the
    version markers (with `gh`), the docs check (`make docs-check`: links
    resolve, no retired product name), wordpress.org's Plugin Check in strict
@@ -194,7 +194,7 @@ paid review and a round of waiting.
    A change to docs only (Markdown, `docs/`, no code) needs just
    `make docs-check` and `make review-local`: on GitHub such a pull request
    skips the slow suites too. What stays on GitHub: the unit tests on
-   PHP 8.0 to 8.4, the real-storage suites and CodeQL. Run
+   PHP 8.4, the real-storage suites and CodeQL. Run
    `make screenshots` when a listing screen changes; when the change touches
    storage, the real-storage journeys against a local S3 server need no
    keys: `make s3-up && make test-real REAL_PROVIDER=s3` (`s3-up` adds one
@@ -295,7 +295,7 @@ What you must do, and never do, in a change:
 - **Never** commit secrets: no `.env*`, no storage keys, no SVN password. The
   real-storage suite reads its key from the environment or a git-ignored
   `.env.e2e`.
-- **PHP 7.4 and WordPress 5.1** are the minimums; the runtime has no Composer
+- **PHP 8.3 and WordPress 5.1** are the minimums; the runtime has no Composer
   dependencies and `vendor/` never ships.
 - **No local fallback.** When the cloud is down an upload fails; nothing is
   written to `uploads/` on the server instead.

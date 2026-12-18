@@ -500,4 +500,12 @@ class SyncManagerUploadPoolTest extends SyncTestCase {
 		$this->assertSame( 1, $result['uploaded_this_batch'], 'the file is in the cloud' );
 		$this->assertStringContainsString( 'Upload succeeded but DB update failed for: /a.jpg', $log );
 	}
+
+	public function test_a_transfer_error_number_reads_as_curls_message(): void {
+		$manager = $this->manager();
+
+		$this->assertSame( '', $this->call( $manager, 'transport_error', array( 0 ) ), 'No error is an empty transport error.' );
+		$this->assertSame( curl_strerror( CURLE_OPERATION_TIMEDOUT ), $this->call( $manager, 'transport_error', array( CURLE_OPERATION_TIMEDOUT ) ) );
+		$this->assertNotSame( '', $this->call( $manager, 'transport_error', array( 99999 ) ), 'An error number cURL has no name for still reads as a failure.' );
+	}
 }
