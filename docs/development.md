@@ -116,15 +116,15 @@ You'll lose the convenience of `make env*`, but `make lint` / `make stan` / `mak
 
 ## Docker image overrides
 
-The Makefile builds its images from [`tool-versions.env`](../tool-versions.env), the one file with the version of every tool a check uses. The shared workflows read the same file, so `make pre-pr` and CI run the same WP-CLI, Composer and PHP:
+The Makefile uses these images by default:
 
 | Variable | Default | Where it's used |
 | --- | --- | --- |
-| `COMPOSER_IMAGE` | `composer:$(COMPOSER_VERSION)` | `make install`, `make lint`, `make stan`, `make test*` |
-| `WP_CLI_IMAGE` | `wordpress:cli-$(WP_CLI_VERSION)` | `make i18n`, `make i18n-check` |
-| `PHP_IMAGE` | `php:$(PHP_CLI_VERSION)-cli` | `make psalm` and `make review-rules`, on the PHP the tools run on |
-| `DOCKER_NET` | `--network host` | `make i18n`, `make test-integration` |
+| `COMPOSER_IMAGE` | `composer:2` | `make install`, `make lint`, `make stan`, `make test*` |
+| `PHP_IMAGE` | `php:8.5-cli` | `make psalm`, `make review-rules`, and WP-CLI for `make i18n` and `make i18n-check`, on the PHP the tools run on |
+| `WP_CLI_PHAR` | `build/tools/wp-cli.phar` | Where `make wp-cli` installs WP-CLI for `make i18n` and `make i18n-check` |
+| `DOCKER_NET` | `--network host` | `make test-integration` |
 
-No image floats: a new WP-CLI can change what `make-pot` extracts and warns about (3.x no longer finds a translators comment written before a ternary's `?` or `:`), and a floating tag would change a check without a pull request. A new version is a pull request that changes `tool-versions.env` alone and runs every check; no other file types a tool version (`tests/Unit/Tooling/ToolVersionsTest.php` fails if one does). To try another version for one run, override the variable, e.g. `make stan COMPOSER_IMAGE=composer:<version>`.
+WP-CLI is not an image of this repository: its version is pinned once for the organisation, in `tools/versions.yml` of [DiluxOne/.github](https://github.com/DiluxOne/.github), which CI reads too, so `make i18n-check` runs the WP-CLI CI runs (a new WP-CLI can change what `make-pot` extracts and warns about: 3.x no longer finds a translators comment written before a ternary's `?` or `:`). `make wp-cli`, which `make i18n` and `make i18n-check` run first, installs that version's phar with DiluxOne/.github's `scripts/tool.sh`, which checks its SHA-512, into `build/tools/`, which never ships, and the phar runs in `PHP_IMAGE` (with `DOCKER=0`, on the host's `php`). A new WP-CLI is a pull request to DiluxOne/.github's `tools/versions.yml`; no WP-CLI version is typed here. The other defaults stay floating because pinning to a digest in-repo would force a Makefile change every time the upstream image moves. Override any of them for byte-for-byte reproducibility, e.g. `make stan COMPOSER_IMAGE=composer:2.7.7`.
 
-`--network host` is **not** supported on Docker Desktop for macOS or Windows. If you're on those platforms, set `DOCKER_NET=` (empty) and arrange WP-CLI / integration test connectivity another way (e.g. by running them inside the `wp-env` container).
+`--network host` is **not** supported on Docker Desktop for macOS or Windows. If you're on those platforms, set `DOCKER_NET=` (empty) and arrange the integration tests' connectivity another way (e.g. by running them inside the `wp-env` container).

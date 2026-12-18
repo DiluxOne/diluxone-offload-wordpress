@@ -168,10 +168,9 @@ paid review and a round of waiting.
    suite, and `build/pre-pr` for the integration suite, apart from
    `make env`'s), which it removes at the end whether a step passed or
    failed, so the next run starts from the same state; every PHP step runs
-   in a container. Its Docker images run each tool at the
-   version `tool-versions.env` pins, the file CI reads too, so a check
-   finds here what it finds there; a new version is a pull request that
-   changes that file alone. It has two parts: this Makefile's (`pre-pr-own`) first,
+   in a container, and WP-CLI at the version DiluxOne/.github pins once
+   in its `tools/versions.yml`, which CI reads too, so the string
+   extraction finds here what it finds there. It has two parts: this Makefile's (`pre-pr-own`) first,
    then the organisation's (`dx.mk`, kept in step by DiluxOne/.github; the
    steps the first part runs itself are named in `pre-pr-own:` of
    `.github/review-policy.yml`). One after the other, stopping at the first
