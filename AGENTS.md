@@ -55,7 +55,8 @@ step-by-step flow with its commands is in
 7. **Say what waits on whom, with its link.** When a step waits on a
    person, tell the maintainer the action and the full URL, one per line
    ("Add `accepted` to https://github.com/DiluxOne/<repo>/issues/<n>",
-   "Approve and merge https://github.com/DiluxOne/<repo>/pull/<n>"), never
+   "Answer the autopilot's question on
+   https://github.com/DiluxOne/<repo>/issues/<n>"), never
    "the issue needs accepting" alone. Someone working from a fork or a
    clone cannot accept, approve or merge: never ask them for a
    maintainer's step; tell them a maintainer will review it and answer
@@ -91,6 +92,19 @@ step-by-step flow with its commands is in
    `- @login: co-author|suggested|reported (<link>)` per line); the merge
    writes their trailers, and a maintainer corrects the list with
    `/coauthor @login` and `/uncoauthor @login`.
+11. **Never ask a maintainer for the engine's step.** An agent never asks
+   a maintainer for a step of a pull request (approve it, merge it, re-run
+   its checks, mark it ready), for a flow label (`autopilot:continue`,
+   `needs-human`, `autopilot:*`) or for a decision already taken (an issue
+   already accepted, an answer already given): the engine takes those
+   steps, or asks the person whose step it is on the item's board. When
+   the flow stalls, report it as a gap of the engine, in one issue in
+   DiluxOne/.github with the full URL of the stalled item, never as a
+   manual step for a person.
+12. **A DiluxOne plugin's development build** (`X.Y.Z-dev.N`, on its
+   Releases under the tag `dev`) is tried on DiluxOne's own sites first,
+   and nothing is published without the maintainer's OK: how, in
+   [DiluxOne/.github, `docs/plugin-releases.md`](https://github.com/DiluxOne/.github/blob/main/docs/plugin-releases.md#development-builds-and-how-diluxones-own-sites-use-them).
 <!-- dx:org:end -->
 
 Instructions for any coding agent working in this repository (Claude Code,
@@ -149,13 +163,18 @@ paid review and a round of waiting.
    `make pre-pr` is the one check before a pull request. It needs nothing
    started before it: on a fresh clone it installs what it uses (composer,
    npm, Chromium, the organisation's scripts at the ref this repository's
-   workflows call), and it runs the slow suites in a WordPress of its own
-   (`build/pre-pr`, ports 8892/8893, apart from `make env`'s), which it
-   removes at the end whether a step passed or failed, so the next run
-   starts from the same state. Its Docker images run each tool at the
+   workflows call), and it runs the slow suites in WordPress environments
+   of its own (`build/pre-pr-e2e`, ports 8892/8893, for the end-to-end
+   suite, and `build/pre-pr` for the integration suite, apart from
+   `make env`'s), which it removes at the end whether a step passed or
+   failed, so the next run starts from the same state; every PHP step runs
+   in a container. Its Docker images run each tool at the
    version `tool-versions.env` pins, the file CI reads too, so a check
    finds here what it finds there; a new version is a pull request that
-   changes that file alone. One after the other, stopping at the first
+   changes that file alone. It has two parts: this Makefile's (`pre-pr-own`) first,
+   then the organisation's (`dx.mk`, kept in step by DiluxOne/.github; the
+   steps the first part runs itself are named in `pre-pr-own:` of
+   `.github/review-policy.yml`). One after the other, stopping at the first
    failure, it runs what the pull request and the merge queue run: PHPCS,
    PHPStan level 8, Psalm taint, the design system's stylelint on the CSS
    the branch changes, the translations in the form that merges (and

@@ -435,15 +435,25 @@ docs-check: ## Relative links in every Markdown file resolve, and no retired pro
 # `make pre-pr` (DiluxOne/.github#479): every check this repository's pull
 # request and merge queue run (plugin-checks.yml → the organisation's
 # plugin-checks-wp.yml and plugin-tests-wp.yml, and the pipeline's docs job),
-# one after the other, stopping at the first failure. It needs nothing
-# started before it: it installs what it uses and runs the slow suites in a
-# wp-env of its own, build/pre-pr on ports 8892/8893 (apart from `make env`'s
-# 8888/8889, other projects' 8890/8891 and Plugin Check's 8896/8897). Whether
-# a step passes or fails, that environment is destroyed at the end and
-# Plugin Check's stopped, so the next run starts from the same state. What
-# stays on GitHub: CodeQL, the unit tests on PHP 8.0 to 8.4 and the
-# real-storage suites. The Claude review is not in it: `dx check` runs it
-# after this, or `make review-local`.
+# one after the other, stopping at the first failure. It has two parts:
+#
+# - `pre-pr-own`, this Makefile's own steps, first: what the organisation's
+#   part does not run (the design system, PHP 7.4, syntax on every PHP,
+#   readme.txt and the markers, the docs, Plugin Check) and the E2E suite,
+#   whose specs call wp-env from the checkout, in a wp-env of its own,
+#   build/pre-pr-e2e on ports 8892/8893 (apart from `make env`'s 8888/8889,
+#   other projects' 8890/8891 and Plugin Check's 8896/8897), destroyed at
+#   the end whether a step passes or fails;
+# - then the organisation's (dx.mk, included at the end, kept in step by
+#   DiluxOne/.github): the security gate, PHPCS, PHPStan, Psalm, the unit
+#   suite, the translations, the integration suite on a single site and on
+#   a network in a wp-env of its own (build/pre-pr), the review rules and
+#   the string extraction, every PHP step in a PHP image, never on the host.
+#   `pre-pr-own:` in .github/review-policy.yml names what it leaves to us.
+#
+# It needs nothing started before it. What stays on GitHub: CodeQL, the unit
+# tests on PHP 8.0 to 8.4 and the real-storage suites. The Claude review is
+# not in it: `dx check` runs it after this, or `make review-local`.
 GITHUB_REPO      := DiluxOne/diluxone-offload-wordpress
 MAIN_FILE        := diluxone-offload.php
 VERSION_CONSTANT := DILUXONE_OFFLOAD_VERSION
@@ -451,20 +461,22 @@ VERSION_CONSTANT := DILUXONE_OFFLOAD_VERSION
 REPO_DIR         := $(notdir $(CURDIR))
 # What the branch is compared with (the changelog, the design system).
 PRE_PR_BASE      ?= origin/main
-PRE_PR_DIR       := $(CURDIR)/build/pre-pr
+PRE_PR_DIR       := $(CURDIR)/build/pre-pr-e2e
 PRE_PR_PORT      ?= 8892
 PRE_PR_TESTS_PORT ?= 8893
 # The config's ports, whatever a runner exports for wp-env.
 PRE_PR_WPENV     := env -u WP_ENV_PORT -u WP_ENV_TESTS_PORT npx wp-env
-PRE_PR_STEPS     ?= pre-pr-setup \
-                    lint stan psalm design-lint \
-                    i18n-form i18n-check i18n-compile \
-                    test-unit test-unit-min syntax \
-                    readme-check docs-check plugin-check review-rules \
-                    pre-pr-env-up pre-pr-integration pre-pr-e2e
+PRE_PR_STEPS     ?= pre-pr-setup design-lint \
+                    test-unit-min syntax \
+                    readme-check docs-check plugin-check \
+                    pre-pr-env-up pre-pr-e2e
+# dx.mk's part reads the organisation's scripts from here.
+export DX_CENTRAL := $(abspath $(REVIEW_CENTRAL))
 
-.PHONY: pre-pr
-pre-pr: ## The one check before a pull request: everything its pull request and merge queue run, from a fresh clone, in an environment of its own it removes at the end.
+.PHONY: pre-pr pre-pr-own
+pre-pr: pre-pr-own ## The one check before a pull request: everything its pull request and merge queue run, from a fresh clone, in environments of its own it removes at the end.
+
+pre-pr-own: ## This repository's part of pre-pr, before the organisation's (dx.mk).
 	@trap 'status=$$?; trap - EXIT; $(MAKE) --no-print-directory pre-pr-env-down; exit $$status' EXIT; \
 	trap 'exit 130' INT TERM; \
 	set -e; \
@@ -472,7 +484,7 @@ pre-pr: ## The one check before a pull request: everything its pull request and 
 	  printf '\n── make %s ──\n' "$$step"; \
 	  $(MAKE) --no-print-directory "$$step"; \
 	done; \
-	echo "✔ make pre-pr passed: every check of the pull request and the merge queue (CodeQL and the real-storage suites run on GitHub). The review: dx check, or make review-local."
+	echo "✔ This repository's part of pre-pr passed; the organisation's follows."
 
 .PHONY: pre-pr-setup
 pre-pr-setup: ## What pre-pr needs on a fresh clone: composer, npm, Chromium, the organisation's scripts.
@@ -576,7 +588,7 @@ readme-check: dx-central ## readme.txt headers, versions, changelog fragments an
 	bash "$(REVIEW_CENTRAL)/scripts/release-markers.sh" check . $(MAIN_FILE) $(VERSION_CONSTANT) "$$(field last)" "$$(field next)" "$$(field pending)"
 
 # The slow suites' environment: the root .wp-env.json with the checkout
-# mounted from build/pre-pr ("../..", so the plugin folder keeps the
+# mounted from build/pre-pr-e2e ("../..", so the plugin folder keeps the
 # repository's name) on ports of its own.
 .PHONY: pre-pr-env-config
 pre-pr-env-config:
@@ -584,10 +596,10 @@ pre-pr-env-config:
 	@python3 -c 'import json,sys; c=json.load(open(".wp-env.json")); c.update(plugins=["../.."], port=int(sys.argv[1]), testsPort=int(sys.argv[2])); print(json.dumps(c, indent=2))' \
 	  $(PRE_PR_PORT) $(PRE_PR_TESTS_PORT) > "$(PRE_PR_DIR)/.wp-env.json"
 
-# Started, then the tests site made a network, as CI's integration job does
-# (`multisite` is on by default and no integration-targets are declared).
+# Started for the E2E suite (dx.mk's part runs the integration suite in an
+# environment of its own); its tests site made a network, as the specs expect.
 .PHONY: pre-pr-env-up
-pre-pr-env-up: pre-pr-env-config ## Start pre-pr's own wp-env (build/pre-pr, ports 8892/8893), its tests site a network.
+pre-pr-env-up: pre-pr-env-config ## Start the E2E suite's wp-env for pre-pr (build/pre-pr-e2e, ports 8892/8893), its tests site a network.
 	cd "$(PRE_PR_DIR)" && $(PRE_PR_WPENV) start
 	cd "$(PRE_PR_DIR)" && $(PRE_PR_WPENV) run cli wp plugin activate $(REPO_DIR)
 	@cd "$(PRE_PR_DIR)" && { $(PRE_PR_WPENV) run tests-cli wp core is-installed --network >/dev/null 2>&1 \
@@ -595,10 +607,6 @@ pre-pr-env-up: pre-pr-env-config ## Start pre-pr's own wp-env (build/pre-pr, por
 	@cd "$(PRE_PR_DIR)" && { $(PRE_PR_WPENV) run tests-cli wp core is-installed --network >/dev/null 2>&1 \
 	  || { echo "✖ The tests site is not a network after converting it (a database that is not fresh?)."; exit 1; }; }
 	cd "$(PRE_PR_DIR)" && $(PRE_PR_WPENV) run tests-cli wp plugin activate $(REPO_DIR) --network
-
-.PHONY: pre-pr-integration
-pre-pr-integration: ## The integration suite on pre-pr's network (needs pre-pr-env-up).
-	cd "$(PRE_PR_DIR)" && $(PRE_PR_WPENV) run tests-cli sh -c "cd wp-content/plugins/$(REPO_DIR) && php vendor/bin/phpunit -c phpunit-integration.xml"
 
 .PHONY: pre-pr-e2e
 pre-pr-e2e: ## The E2E suite against pre-pr's development site, with CI's retries (needs pre-pr-env-up).
@@ -610,7 +618,7 @@ pre-pr-e2e: ## The E2E suite against pre-pr's development site, with CI's retrie
 .PHONY: pre-pr-env-down
 pre-pr-env-down: ## Destroy pre-pr's own wp-env and stop Plugin Check's.
 	-@[ ! -f "$(PRE_PR_DIR)/.wp-env.json" ] || { cd "$(PRE_PR_DIR)" && if $(PRE_PR_WPENV) destroy --force >/dev/null 2>&1; then echo "✔ pre-pr's environment destroyed"; \
-	  else echo "✖ pre-pr's environment could not be destroyed: cd build/pre-pr && npx wp-env destroy --force"; fi; }
+	  else echo "✖ pre-pr's environment could not be destroyed: cd build/pre-pr-e2e && npx wp-env destroy --force"; fi; }
 	-@$(MAKE) --no-print-directory plugin-check-down
 
 .PHONY: test-pre-pr
@@ -699,3 +707,7 @@ release: check ## Pre-release validation: full quality gate + version-alignment 
 clean: ## Remove caches, build artefacts, and temporary files.
 	rm -rf build .phpunit.result.cache .phpunit.cache .phpcs-cache .phpstan .psalm
 	@echo "✔ Cleaned."
+
+# The organisation's part of `make pre-pr` (DiluxOne/.github, kept in step by
+# its sync; never edited here). Last, so `help` stays the default goal.
+include dx.mk

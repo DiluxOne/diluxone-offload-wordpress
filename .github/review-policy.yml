@@ -7,6 +7,12 @@
 # listed in .github/review-suppressions.yml) and strict Plugin Check.
 kind: wordpress-plugin
 
+# The steps of the organisation's `make pre-pr` (dx.mk) this repository runs
+# itself, as prerequisites in its Makefile (`pre-pr: pre-pr-own`): the E2E
+# specs call wp-env from the checkout (tests/E2E/helpers/wp.ts, through
+# WP_ENV_DIR), so they run in an environment of the Makefile's own.
+pre-pr-own: [e2e]
+
 # Names the plugin had before DiluxOne Offload, which must not come back in a
 # tracked file (the organisation's docs check, and `make docs-check` here).
 retired-names: 'offload\+|offload plus|dilux cloud|dilux-cloud-storage|offload-dlx|dilux one cloud|DILUX_CS_'
