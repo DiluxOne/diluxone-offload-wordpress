@@ -15,6 +15,7 @@ import {
 	trackingCounts,
 	uninstallFakeS3,
 } from './helpers/fake-s3';
+import { answerAjax, refused } from './helpers/ajax';
 
 /**
  * The states the journey passes through too quickly to look at, or never
@@ -175,6 +176,8 @@ test.describe.serial( 'Connection health: each pause and its banner', () => {
 		configureUnreachableProvider( 'OFFLOADING_ACTIVE' );
 	} );
 	test.afterAll( () => resetPlugin() );
+	// The Overview's cold-cache stats refresh against the fake account would record `network` over the health each case stores.
+	test.beforeEach( async ( { page } ) => answerAjax( page, { refresh_stats: refused( { message: 'stats not fetched in this spec' } ) } ) );
 
 	const cases = [
 		{ code: '403', title: 'Cloud Permission Denied', cta: 'Update Credentials', tab: /tab=credentials/, short: 'permission denied' },
