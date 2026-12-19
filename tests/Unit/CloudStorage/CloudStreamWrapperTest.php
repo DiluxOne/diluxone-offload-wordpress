@@ -289,4 +289,73 @@ class CloudStreamWrapperTest extends TestCase {
 		CloudStreamWrapper::deactivate_offloading();
 		$this->assertSame( PluginState::SYNCED, ConfigManager::get_state() );
 	}
+
+	// ── switch_to_blog() ────────────────────────────────────
+
+	/** Runs the callbacks on switch_blog, as do_action() would. */
+	private static function fire_switch_blog(): void {
+		foreach ( $GLOBALS['_test_wp_hooks']['action']['switch_blog'] ?? array() as $action ) {
+			call_user_func( $action['callback'] );
+		}
+	}
+
+	private static function native_upload_dir(): array {
+		return array(
+			'path'    => WP_CONTENT_DIR . '/uploads/2026/01',
+			'url'     => 'http://site.test/wp-content/uploads/2026/01',
+			'subdir'  => '/2026/01',
+			'basedir' => WP_CONTENT_DIR . '/uploads',
+			'baseurl' => 'http://site.test/wp-content/uploads',
+			'error'   => false,
+		);
+	}
+
+	public function test_activate_offloading_hooks_switch_blog_once(): void {
+		$this->assertTrue( CloudStreamWrapper::activate_offloading() );
+		$this->assertTrue( CloudStreamWrapper::activate_offloading(), 'the already-active branch re-registers' );
+		$this->assertCount( 1, $GLOBALS['_test_wp_hooks']['action']['switch_blog'] ?? array() );
+		CloudStreamWrapper::deactivate_offloading();
+	}
+
+	public function test_switching_back_to_an_offloading_blog_maps_upload_dir_again(): void {
+		$this->assertTrue( CloudStreamWrapper::activate_offloading() );
+
+		// switch_to_blog() to a site that does not offload.
+		$GLOBALS['_test_wp_options']['diluxone_offload_plugin_state'] = PluginState::NOT_CONFIGURED;
+		self::fire_switch_blog();
+		$this->assertSame( self::native_upload_dir(), CloudStreamWrapper::filter_upload_dir( self::native_upload_dir() ) );
+
+		// restore_current_blog(): back on the offloading site.
+		$GLOBALS['_test_wp_options']['diluxone_offload_plugin_state'] = PluginState::OFFLOADING_ACTIVE;
+		self::fire_switch_blog();
+		$out = CloudStreamWrapper::filter_upload_dir( self::native_upload_dir() );
+		$this->assertSame( self::PROTOCOL . '://uploads/2026/01', $out['path'] );
+		$this->assertSame( 'https://wrapacct.blob.core.windows.net/media/uploads', $out['baseurl'] );
+
+		CloudStreamWrapper::deactivate_offloading();
+	}
+
+	public function test_deactivate_offloading_removes_switch_blog_and_clears_the_flag(): void {
+		$this->assertTrue( CloudStreamWrapper::activate_offloading() );
+		$GLOBALS['_test_wp_options']['diluxone_offload_plugin_state'] = PluginState::NOT_CONFIGURED;
+		self::fire_switch_blog();
+
+		CloudStreamWrapper::deactivate_offloading();
+		$this->assertSame( array(), $GLOBALS['_test_wp_hooks']['action']['switch_blog'] ?? array() );
+
+		// A direct call maps again: the flag of the switched-to blog is gone.
+		$out = CloudStreamWrapper::filter_upload_dir( self::native_upload_dir() );
+		$this->assertSame( self::PROTOCOL . '://uploads/2026/01', $out['path'] );
+	}
+
+	public function test_tear_down_removes_switch_blog_and_clears_the_flag(): void {
+		$this->assertTrue( CloudStreamWrapper::activate_offloading() );
+		$GLOBALS['_test_wp_options']['diluxone_offload_plugin_state'] = PluginState::NOT_CONFIGURED;
+		self::fire_switch_blog();
+
+		CloudStreamWrapper::tear_down();
+		$this->assertSame( array(), $GLOBALS['_test_wp_hooks']['action']['switch_blog'] ?? array() );
+		$out = CloudStreamWrapper::filter_upload_dir( self::native_upload_dir() );
+		$this->assertSame( self::PROTOCOL . '://uploads/2026/01', $out['path'] );
+	}
 }
