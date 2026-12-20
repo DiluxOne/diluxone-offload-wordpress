@@ -48,6 +48,11 @@ function setHealth( health: { status: 'healthy' | 'unhealthy'; error_code?: stri
 	wp( [ 'eval', `update_option( \\DiluxOneOffload\\ConfigManager::HEALTH_OPTION, array( 'status' => '${ health.status }', 'last_check' => time(), 'last_success' => ${ lastSuccess }, 'error_code' => '${ health.error_code ?? '' }', 'error_message' => '${ health.error_message ?? '' }', 'error_source' => 'e2e', 'consecutive_failures' => ${ health.failures ?? 0 }, 'paused_notified' => true ) );` ] );
 }
 
+/** The stored health's error code and source: what both screens read it from. */
+function storedHealth(): { error_code: string; error_source: string } {
+	return JSON.parse( wp( [ 'eval', 'echo wp_json_encode( \\DiluxOneOffload\\ConfigManager::get_connection_health() );' ] ) );
+}
+
 /** A tracked file, synced or failed with `error`. */
 function track( path: string, synced: boolean, error = '' ): void {
 	wp( [ 'eval', `\\DiluxOneOffload\\DiluxOneOffloadDB::add_file( '${ path }', 4096 ); ${ synced ? `\\DiluxOneOffload\\DiluxOneOffloadDB::mark_synced( '${ path }' );` : `\\DiluxOneOffload\\DiluxOneOffloadDB::increment_error( '${ path }', '${ error }' );` }` ] );
@@ -203,6 +208,8 @@ test.describe.serial( 'Connection health: each pause and its banner', () => {
 			await expect( page.locator( '#health-status' ) ).toHaveText( `Unhealthy (${ c.short })` );
 			await expect( page.locator( '#health-failures' ) ).toContainText( '(uploads refused from 3)' );
 			await expect( wrap( page ) ).toContainText( 'Error source' );
+			// Nothing but this case wrote the stored health (no stats refresh's `network`), so the result does not hang on the runner's network timing, the nightly run's included.
+			expect( storedHealth() ).toMatchObject( { error_code: c.code, error_source: 'e2e' } );
 			await banner( page ).getByRole( 'link', { name: c.cta } ).click();
 			await expect( page ).toHaveURL( c.tab );
 		} );
