@@ -208,7 +208,7 @@ test.describe.serial( 'Connection health: each pause and its banner', () => {
 			await expect( page.locator( '#health-status' ) ).toHaveText( `Unhealthy (${ c.short })` );
 			await expect( page.locator( '#health-failures' ) ).toContainText( '(uploads refused from 3)' );
 			await expect( wrap( page ) ).toContainText( 'Error source' );
-			// Nothing but this case wrote the stored health (no stats refresh's `network`), so the result does not hang on the runner's network timing, the nightly run's included.
+			// C3: nothing but this case wrote the stored health (no stats refresh's `network`), so the result does not hang on the runner's network timing, the nightly run's included. Without the beforeEach above, this line fails on the first case, whatever the timing.
 			expect( storedHealth() ).toMatchObject( { error_code: c.code, error_source: 'e2e' } );
 			await banner( page ).getByRole( 'link', { name: c.cta } ).click();
 			await expect( page ).toHaveURL( c.tab );
