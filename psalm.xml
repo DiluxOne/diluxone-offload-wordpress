@@ -106,5 +106,17 @@
         <ParamNameMismatch errorLevel="suppress" />
         <UnresolvableInclude errorLevel="suppress" />
         <RiskyTruthyFalsyComparison errorLevel="suppress" />
+        <!--
+          Psalm 7 and the WordPress plugin's 3.x hook checks (#200): none is
+          a taint finding. Override is a PHP 8.3 attribute the plugin cannot
+          use while it supports 7.4; the WordPress core files and hooks the
+          plugin includes and adds to are not in the analysed tree; the
+          plugin's main file is loaded by WordPress from the global scope.
+        -->
+        <MissingOverrideAttribute errorLevel="suppress" />
+        <PluginIssue name="HookInvalidArgs" errorLevel="suppress" />
+        <PluginIssue name="HookNotFound" errorLevel="suppress" />
+        <MissingFile errorLevel="suppress" />
+        <InvalidGlobal errorLevel="suppress" />
     </issueHandlers>
 </psalm>

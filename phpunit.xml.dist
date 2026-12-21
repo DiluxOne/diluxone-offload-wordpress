@@ -1,15 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <phpunit
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-    xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/9.6/phpunit.xsd"
+    xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/13.5/phpunit.xsd"
     bootstrap="tests/bootstrap.php"
     colors="true"
-    convertErrorsToExceptions="true"
-    convertNoticesToExceptions="true"
-    convertWarningsToExceptions="true"
     failOnWarning="true"
+    failOnNotice="true"
     failOnRisky="true"
-    cacheResultFile="build/.phpunit.result.cache"
+    cacheDirectory="build/.phpunit.cache"
     beStrictAboutOutputDuringTests="true"
     beStrictAboutTestsThatDoNotTestAnything="true"
     executionOrder="random"
@@ -20,7 +18,7 @@
         </testsuite>
     </testsuites>
 
-    <coverage processUncoveredFiles="false">
+    <source>
         <include>
             <directory suffix=".php">includes</directory>
             <directory suffix=".php">templates</directory>
@@ -34,5 +32,5 @@
         <exclude>
             <file>includes/enhanced-autoloader.php</file>
         </exclude>
-    </coverage>
+    </source>
 </phpunit>

@@ -3,6 +3,7 @@ namespace Tests\Unit\DTOs;
 
 use PHPUnit\Framework\TestCase;
 use DiluxOneOffload\DTOs\ChunkedUpload;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * The parts a large file makes, the tags that let it be committed, and the
@@ -53,13 +54,14 @@ class ChunkedUploadTest extends TestCase {
 	}
 
 	/** @dataProvider notTokens */
+	#[DataProvider('notTokens')]
 	public function test_anything_else_in_the_column_starts_over( ?string $value ): void {
 		$this->assertNull( ChunkedUpload::resumableUploadId( $value, 2500, 5 ) );
 		$this->assertNull( ChunkedUpload::uploadIdOf( $value ) );
 	}
 
 	/** @return array<string, array{0: ?string}> */
-	public function notTokens(): array {
+	public static function notTokens(): array {
 		return array(
 			'empty'         => array( null ),
 			'blank'         => array( '' ),

@@ -3,6 +3,7 @@ namespace Tests\Unit\Admin;
 
 use DiluxOneOffload\Admin;
 use Mockery;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * The screens and how a request reaches one: the submenu slugs, the tabs,
@@ -45,7 +46,7 @@ class AdminRoutingTest extends AdminTestCase {
 	}
 
 	/** @return array<string, array{string, string}> */
-	public function pages(): array {
+	public static function pages(): array {
 		return array(
 			'top level'     => array( 'diluxone-offload', 'overview' ),
 			'provider'      => array( 'diluxone-offload-provider', 'cloud-provider' ),
@@ -58,12 +59,13 @@ class AdminRoutingTest extends AdminTestCase {
 	}
 
 	/** @dataProvider pages */
+	#[DataProvider('pages')]
 	public function test_a_submenu_slug_maps_to_its_screen( string $page, string $screen ): void {
 		$this->assertSame( $screen, Admin::screen_for_page( $page ) );
 	}
 
 	/** @return array<string, array{string, string, string}> */
-	public function tabs(): array {
+	public static function tabs(): array {
 		return array(
 			'a tab the screen has'       => array( 'settings', 'serving', 'serving' ),
 			'a tab of another screen'    => array( 'settings', 'health', 'transfers' ),
@@ -74,12 +76,13 @@ class AdminRoutingTest extends AdminTestCase {
 	}
 
 	/** @dataProvider tabs */
+	#[DataProvider('tabs')]
 	public function test_the_tab_shown_is_the_requested_one_or_the_screens_first( string $screen, string $tab, string $expected ): void {
 		$this->assertSame( $expected, Admin::tab_for( $screen, $tab ) );
 	}
 
 	/** @return array<string, array{string, string, string}> */
-	public function legacyTabs(): array {
+	public static function legacyTabs(): array {
 		return array(
 			'cloud-provider'  => array( 'cloud-provider', 'cloud-provider', 'connection' ),
 			'sync-offloading' => array( 'sync-offloading', 'sync-offloading', 'sync' ),
@@ -93,6 +96,7 @@ class AdminRoutingTest extends AdminTestCase {
 	}
 
 	/** @dataProvider legacyTabs */
+	#[DataProvider('legacyTabs')]
 	public function test_an_old_tab_url_maps_to_a_screen_and_tab( string $old, string $screen, string $tab ): void {
 		$this->assertSame( array( $screen, $tab ), Admin::legacy_tab( $old ) );
 	}
@@ -267,7 +271,7 @@ class AdminRoutingTest extends AdminTestCase {
 	}
 
 	/** @return array<string, array{mixed}> */
-	public function badSchemes(): array {
+	public static function badSchemes(): array {
 		return array(
 			'unknown scheme'      => array( null ),
 			'empty palette'       => array( array() ),
@@ -280,6 +284,7 @@ class AdminRoutingTest extends AdminTestCase {
 	 * @dataProvider badSchemes
 	 * @param mixed $colors
 	 */
+	#[DataProvider('badSchemes')]
 	public function test_anything_but_a_hex_colour_falls_back_to_wordpress_blue( $colors ): void {
 		$this->returns( 'get_user_option', 'odd' );
 		if ( null !== $colors ) {

@@ -50,6 +50,8 @@ make test-unit      # explicit
 
 `make test-unit` and `make test-unit-min` (the same suite on PHP 7.4) compile the translation catalogues (`languages/*.mo`, git-ignored) first with `make i18n-compile`, as CI does before the tests, so they pass on a fresh clone.
 
+The unit and integration suites run on two PHPUnits: 9.6 on PHP 7.4 to 8.3 (`composer.json` allows `^9.6.38 || ^13.5.2`, and PHPUnit 13 needs PHP 8.4.1), and 13 on PHP 8.4 and later, where the analysis tools, the integration suite and the real-storage suites run. A test must work on both: every docblock annotation (`@dataProvider`, `@group`, `@preserveGlobalState`, `@runTestsInSeparateProcesses`, `@beforeClass`) keeps its attribute (`#[DataProvider('x')]` and so on, imported from `PHPUnit\Framework\Attributes`) on a line of its own below it, every data provider is `public static` and gives no more arguments than its test takes, and a test that expects a PHP warning checks what the code returns instead of an exception, since PHPUnit 10 and later no longer turn warnings into exceptions. `PhpUnitCompatibilityTest` holds the suites and both `phpunit` configurations to this. PHPUnit 9.6 warns that the configuration, written for 13, does not pass its schema validation, and runs the same suite.
+
 When you add a new unit test:
 
 - Name it after the class it tests (`CryptoTest.php` for the crypto class) and keep it next to the tests of the same area.

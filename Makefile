@@ -127,7 +127,7 @@ test-unit: i18n-compile ## Run only the unit-test suite (no WordPress runtime).
 
 # The unit suite on the oldest PHP the plugin supports, as CI runs it
 # (DiluxOne/.github#85): the analysis tools run on the newest PHP alone (Psalm
-# 6 needs 8.1), so they are left out and the rest is resolved for the minimum
+# 7 needs 8.2), so they are left out and the rest is resolved for the minimum
 # in a vendor of its own, build/unit-min/vendor, which tests/bootstrap.php
 # loads when COMPOSER_VENDOR_DIR names it. The list is the pack's
 # `php.analysis-only` (kinds/wordpress-plugin/pack.yml in DiluxOne/.github).

@@ -2,6 +2,7 @@
 namespace Tests\Unit\Repro;
 
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Issue #149: the development tooling resolved isomorphic-git 1.37.6 and
@@ -75,6 +76,7 @@ class Issue149Test extends TestCase {
 	/**
 	 * @dataProvider packages
 	 */
+	#[DataProvider('packages')]
 	public function test_every_copy_in_the_lockfile_is_patched( string $name ): void {
 		$versions = self::resolved( $name );
 		$this->assertNotEmpty( $versions, $name . ' is no longer in package-lock.json: the override is no longer needed.' );

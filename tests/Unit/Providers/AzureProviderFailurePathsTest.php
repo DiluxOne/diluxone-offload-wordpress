@@ -3,6 +3,7 @@ namespace Tests\Unit\Providers;
 
 use PHPUnit\Framework\TestCase;
 use DiluxOneOffload\Providers\AzureProvider;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * The Azure provider's failure paths the other suites do not reach: a block
@@ -230,7 +231,7 @@ class AzureProviderFailurePathsTest extends TestCase {
 	// ── Error classification ────────────────────────────────
 
 	/** @return array<string, array{string,string}> */
-	public function errorMessages(): array {
+	public static function errorMessages(): array {
 		return array(
 			'status in the message' => array( 'Azure returned HTTP 403 on a listing page', '403' ),
 			'server error'          => array( 'HTTP 503 Server Busy', '503' ),
@@ -248,6 +249,7 @@ class AzureProviderFailurePathsTest extends TestCase {
 	 *
 	 * @dataProvider errorMessages
 	 */
+	#[DataProvider('errorMessages')]
 	public function test_a_failure_message_is_classified_by_its_status_or_kind( string $message, string $code ): void {
 		$m = new \ReflectionMethod( AzureProvider::class, 'extract_error_code' );
 		if ( PHP_VERSION_ID < 80100 ) { // Required before 8.1, deprecated from 8.5.

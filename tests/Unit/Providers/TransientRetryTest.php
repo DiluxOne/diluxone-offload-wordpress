@@ -5,6 +5,7 @@ use PHPUnit\Framework\TestCase;
 use DiluxOneOffload\Interfaces\CloudStorageClientInterface;
 use DiluxOneOffload\Providers\AzureProvider;
 use DiluxOneOffload\Providers\S3CompatibleProvider;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * A transient answer (500, 502, 503, 504, a dropped connection) is asked
@@ -28,7 +29,7 @@ class TransientRetryTest extends TestCase {
 	}
 
 	/** @return array<string, array{\Closure(): CloudStorageClientInterface, int, int}> What each answers to a PUT and to a DELETE that worked. */
-	public function providers(): array {
+	public static function providers(): array {
 		return array(
 			'azure' => array(
 				fn() => new AzureProvider( array( 'storage_account' => 'racct', 'container_name' => 'media', 'access_key' => base64_encode( random_bytes( 32 ) ) ) ),
@@ -75,7 +76,8 @@ class TransientRetryTest extends TestCase {
 	 * @dataProvider providers
 	 * @param \Closure(): CloudStorageClientInterface $make
 	 */
-	public function test_an_upload_that_meets_a_transient_error_goes_through_on_a_retry( \Closure $make, int $created ): void {
+	#[DataProvider('providers')]
+	public function test_an_upload_that_meets_a_transient_error_goes_through_on_a_retry( \Closure $make, int $created, int $deleted ): void {
 		foreach ( array( 500, 502, 503, 504, 429 ) as $status ) {
 			$GLOBALS['_test_wp_http_log'] = array();
 			$this->answers( array( self::reply( $status, 'internal incident' ), self::reply( $created ) ) );
@@ -89,7 +91,8 @@ class TransientRetryTest extends TestCase {
 	 * @dataProvider providers
 	 * @param \Closure(): CloudStorageClientInterface $make
 	 */
-	public function test_a_dropped_connection_is_retried_too( \Closure $make, int $created ): void {
+	#[DataProvider('providers')]
+	public function test_a_dropped_connection_is_retried_too( \Closure $make, int $created, int $deleted ): void {
 		$this->answers( array( new \WP_Error( 'http_request_failed', 'cURL error 56: Connection reset by peer' ), self::reply( $created ) ) );
 		$this->assertTrue( $make()->upload_file( $this->tmp(), 'uploads/a.png' )['success'] );
 		$this->assertCount( 2, $GLOBALS['_test_wp_http_log'] );
@@ -99,7 +102,8 @@ class TransientRetryTest extends TestCase {
 	 * @dataProvider providers
 	 * @param \Closure(): CloudStorageClientInterface $make
 	 */
-	public function test_three_transient_errors_in_a_row_fail_with_the_last_answer( \Closure $make ): void {
+	#[DataProvider('providers')]
+	public function test_three_transient_errors_in_a_row_fail_with_the_last_answer( \Closure $make, int $created, int $deleted ): void {
 		$this->answers( array( self::reply( 503, 'slow down' ) ) );
 		$result = $make()->upload_file( $this->tmp(), 'uploads/a.png' );
 		$this->assertFalse( $result['success'] );
@@ -111,7 +115,8 @@ class TransientRetryTest extends TestCase {
 	 * @dataProvider providers
 	 * @param \Closure(): CloudStorageClientInterface $make
 	 */
-	public function test_a_client_error_is_not_retried( \Closure $make ): void {
+	#[DataProvider('providers')]
+	public function test_a_client_error_is_not_retried( \Closure $make, int $created, int $deleted ): void {
 		foreach ( array( 400, 403, 404, 409 ) as $status ) {
 			$GLOBALS['_test_wp_http_log'] = array();
 			$this->answers( array( self::reply( $status ) ) );
@@ -124,7 +129,8 @@ class TransientRetryTest extends TestCase {
 	 * @dataProvider providers
 	 * @param \Closure(): CloudStorageClientInterface $make
 	 */
-	public function test_a_timeout_is_not_retried( \Closure $make ): void {
+	#[DataProvider('providers')]
+	public function test_a_timeout_is_not_retried( \Closure $make, int $created, int $deleted ): void {
 		$this->answers( array( new \WP_Error( 'http_request_failed', 'cURL error 28: Operation timed out after 30001 milliseconds' ) ) );
 		$this->assertFalse( $make()->upload_file( $this->tmp(), 'uploads/a.png' )['success'] );
 		$this->assertCount( 1, $GLOBALS['_test_wp_http_log'], 'the time is already spent' );
@@ -134,6 +140,7 @@ class TransientRetryTest extends TestCase {
 	 * @dataProvider providers
 	 * @param \Closure(): CloudStorageClientInterface $make
 	 */
+	#[DataProvider('providers')]
 	public function test_deletes_and_checks_are_retried_as_well( \Closure $make, int $created, int $deleted ): void {
 		$this->answers( array( self::reply( 500 ), self::reply( $deleted ) ) );
 		$this->assertTrue( $make()->delete_file( 'uploads/a.png' )['success'] );
@@ -154,6 +161,7 @@ class TransientRetryTest extends TestCase {
 	 * @dataProvider providers
 	 * @param \Closure(): CloudStorageClientInterface $make
 	 */
+	#[DataProvider('providers')]
 	public function test_a_throttled_delete_waits_and_goes_through( \Closure $make, int $created, int $deleted ): void {
 		$provider = $make();
 		$throttle = new \ReflectionProperty( get_class( $provider ), 'throttle_pause' );
@@ -178,6 +186,7 @@ class TransientRetryTest extends TestCase {
 	 * @dataProvider providers
 	 * @param \Closure(): CloudStorageClientInterface $make
 	 */
+	#[DataProvider('providers')]
 	public function test_a_throttled_answer_s_retry_after_is_honoured_up_to_the_cap( \Closure $make, int $created, int $deleted ): void {
 		$provider = $make();
 		$cap      = new \ReflectionProperty( get_class( $provider ), 'max_retry_after' );
@@ -203,7 +212,8 @@ class TransientRetryTest extends TestCase {
 	 * @dataProvider providers
 	 * @param \Closure(): CloudStorageClientInterface $make
 	 */
-	public function test_a_post_is_sent_once( \Closure $make ): void {
+	#[DataProvider('providers')]
+	public function test_a_post_is_sent_once( \Closure $make, int $created, int $deleted ): void {
 		// S3's start and commit of a multipart upload: a start that worked but
 		// answered 500 would leave a billed upload behind if sent again.
 		$this->answers( array( self::reply( 500 ) ) );
@@ -219,7 +229,8 @@ class TransientRetryTest extends TestCase {
 	 * @dataProvider providers
 	 * @param \Closure(): CloudStorageClientInterface $make
 	 */
-	public function test_a_slow_transient_answer_is_not_asked_again( \Closure $make, int $created ): void {
+	#[DataProvider('providers')]
+	public function test_a_slow_transient_answer_is_not_asked_again( \Closure $make, int $created, int $deleted ): void {
 		$provider = $make();
 		$slow     = new \ReflectionProperty( get_class( $provider ), 'slow_answer' );
 		if ( PHP_VERSION_ID < 80100 ) { // Required before 8.1, deprecated from 8.5.
@@ -239,7 +250,8 @@ class TransientRetryTest extends TestCase {
 	 * @dataProvider providers
 	 * @param \Closure(): CloudStorageClientInterface $make
 	 */
-	public function test_a_listing_that_meets_a_5xx_is_asked_three_times_not_nine( \Closure $make ): void {
+	#[DataProvider('providers')]
+	public function test_a_listing_that_meets_a_5xx_is_asked_three_times_not_nine( \Closure $make, int $created, int $deleted ): void {
 		$this->answers( array( self::reply( 503 ) ) );
 		try {
 			$make()->list_files( 'uploads/' );
@@ -259,7 +271,8 @@ class TransientRetryTest extends TestCase {
 	 * @dataProvider providers
 	 * @param \Closure(): CloudStorageClientInterface $make
 	 */
-	public function test_a_body_php_calls_empty_is_still_sent( \Closure $make, int $created ): void {
+	#[DataProvider('providers')]
+	public function test_a_body_php_calls_empty_is_still_sent( \Closure $make, int $created, int $deleted ): void {
 		if ( ! function_exists( 'curl_init' ) ) {
 			$this->markTestSkipped( 'ext-curl' );
 		}
