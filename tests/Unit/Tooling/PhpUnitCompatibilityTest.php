@@ -125,6 +125,32 @@ class PhpUnitCompatibilityTest extends TestCase {
 		$this->assertContains( '^13.5.2', $alternatives, 'the version Dependabot #187 brings' );
 	}
 
+	/**
+	 * Psalm 7 requires psalm/plugin-phpunit, which conflicts with PHPUnit
+	 * below 11, and PHPUnit 13 needs PHP 8.4.1: a job that installs every
+	 * dev tool (the real-storage suites) resolves composer.json only on
+	 * PHP 8.4 or later.
+	 */
+	public function test_every_workflow_that_installs_the_dev_tools_sets_up_php_8_4_or_later(): void {
+		$wrong = [];
+		foreach ( (array) glob( self::root() . '/.github/workflows/*.yml' ) as $file ) {
+			$yaml = (string) file_get_contents( (string) $file );
+			if ( ! preg_match( '/composer install(?![^\n]*--no-dev)/', $yaml ) ) {
+				continue;
+			}
+			preg_match_all( "/php-version:\\s*'?([\\d.]+)'?/", $yaml, $found );
+			if ( [] === $found[1] ) {
+				$wrong[] = self::relative( (string) $file ) . ': no php-version';
+			}
+			foreach ( $found[1] as $version ) {
+				if ( version_compare( $version, '8.4', '<' ) ) {
+					$wrong[] = self::relative( (string) $file ) . ': PHP ' . $version;
+				}
+			}
+		}
+		$this->assertSame( [], $wrong, 'composer.json resolves only on PHP 8.4 or later when every dev tool is installed' );
+	}
+
 	private static function root(): string {
 		return dirname( __DIR__, 3 );
 	}
