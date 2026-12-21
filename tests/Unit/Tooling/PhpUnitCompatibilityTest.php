@@ -81,6 +81,17 @@ class PhpUnitCompatibilityTest extends TestCase {
 		$this->assertSame( [], $wrong, 'PHPUnit 10 and later need every data provider to be public static' );
 	}
 
+	public function test_every_test_class_is_named_after_its_file(): void {
+		$wrong = [];
+		foreach ( self::test_files() as $file ) {
+			$name = basename( $file, '.php' );
+			if ( 'Test' === substr( $name, -4 ) && ! preg_match( '/^(?:(?:final|abstract)\s+)*class\s+' . $name . '\b/m', (string) file_get_contents( $file ) ) ) {
+				$wrong[] = self::relative( $file );
+			}
+		}
+		$this->assertSame( [], $wrong, 'PHPUnit 10 and later cannot find a test class whose name is not its file\'s' );
+	}
+
 	/**
 	 * @return array<string, array{0: string}>
 	 */
