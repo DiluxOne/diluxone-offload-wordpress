@@ -172,8 +172,8 @@ paid review and a round of waiting.
    in its `tools/versions.yml`, which CI reads too, so the string
    extraction finds here what it finds there. It has two parts: this
    Makefile's (`pre-pr-own`) first, then the organisation's (`dx.mk`,
-   kept in step by DiluxOne/.github; the steps the first part runs itself are named in `pre-pr-own:` of
-   `.github/review-policy.yml`). One after the other, stopping at the first
+   kept in step by DiluxOne/.github; the steps the first part runs itself
+   are named in `pre-pr-own:` of `.github/review-policy.yml`). One after the other, stopping at the first
    failure, it runs what the pull request and the merge queue run: PHPCS,
    PHPStan level 8, Psalm taint, the design system's stylelint on the CSS
    the branch changes, the translations in the form that merges (and
