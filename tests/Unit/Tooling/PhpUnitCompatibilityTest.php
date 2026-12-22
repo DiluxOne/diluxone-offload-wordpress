@@ -123,15 +123,19 @@ class PhpUnitCompatibilityTest extends TestCase {
 		$alternatives = array_map( 'trim', explode( '||', $constraint ) );
 		$this->assertMatchesRegularExpression( '/^\^9\.6(\.\d+)?$/', $alternatives[0], 'PHPUnit 9.6 is the last that runs on PHP 7.4' );
 		$this->assertContains( '^13.5.2', $alternatives, 'the version Dependabot #187 brings' );
+		$this->assertNotEmpty(
+			preg_grep( '/^\^11\.5(\.\d+)?$/', $alternatives ),
+			'PHPUnit 11.5 is what resolves on PHP 8.2 and 8.3 beside Psalm 7, whose psalm/plugin-phpunit conflicts with PHPUnit below 11, and PHPUnit 13 needs 8.4.1'
+		);
 	}
 
 	/**
-	 * Psalm 7 requires psalm/plugin-phpunit, which conflicts with PHPUnit
-	 * below 11, and PHPUnit 13 needs PHP 8.4.1: a job that installs every
-	 * dev tool (the real-storage suites) resolves composer.json only on
-	 * PHP 8.4 or later.
+	 * Psalm 7 needs PHP 8.2, and requires psalm/plugin-phpunit, which
+	 * conflicts with PHPUnit below 11: a job that installs every dev tool
+	 * (the real-storage suites) resolves composer.json only on PHP 8.2 or
+	 * later, where it gets PHPUnit 11.5 (8.2, 8.3) or 13 (8.4.1 and later).
 	 */
-	public function test_every_workflow_that_installs_the_dev_tools_sets_up_php_8_4_or_later(): void {
+	public function test_every_workflow_that_installs_the_dev_tools_sets_up_php_8_2_or_later(): void {
 		$wrong = [];
 		foreach ( (array) glob( self::root() . '/.github/workflows/*.yml' ) as $file ) {
 			$yaml = (string) file_get_contents( (string) $file );
@@ -143,12 +147,12 @@ class PhpUnitCompatibilityTest extends TestCase {
 				$wrong[] = self::relative( (string) $file ) . ': no php-version';
 			}
 			foreach ( $found[1] as $version ) {
-				if ( version_compare( $version, '8.4', '<' ) ) {
+				if ( version_compare( $version, '8.2', '<' ) ) {
 					$wrong[] = self::relative( (string) $file ) . ': PHP ' . $version;
 				}
 			}
 		}
-		$this->assertSame( [], $wrong, 'composer.json resolves only on PHP 8.4 or later when every dev tool is installed' );
+		$this->assertSame( [], $wrong, 'composer.json resolves only on PHP 8.2 or later when every dev tool is installed' );
 	}
 
 	private static function root(): string {
