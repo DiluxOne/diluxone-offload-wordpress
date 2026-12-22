@@ -114,4 +114,15 @@ class Issue163Test extends TestCase {
 		$this->assertDoesNotMatchRegularExpression( '/^Unreleased\.\s*$/m', $section, '2.2.0 has been released.' );
 		$this->assertMatchesRegularExpression( '/^\* .*3\.0\.0.*PHP 8\.3/m', $section, '2.2.0 announces that 3.0.0 requires PHP 8.3.' );
 	}
+
+	public function test_the_plugin_code_no_longer_speaks_of_php_before_8_3(): void {
+		$files = new \RecursiveIteratorIterator( new \RecursiveDirectoryIterator( self::root() . '/includes', \FilesystemIterator::SKIP_DOTS ) );
+		foreach ( $files as $file ) {
+			if ( 'php' !== $file->getExtension() ) {
+				continue;
+			}
+			$text = self::read( 'includes/' . substr( $file->getPathname(), strlen( self::root() . '/includes/' ) ) );
+			$this->assertDoesNotMatchRegularExpression( '/before PHP 8\b|PHP 7\.4 stubs|on PHP 8\)/', $text, $file->getPathname() . ' still describes a PHP older than the 8.3 minimum.' );
+		}
+	}
 }

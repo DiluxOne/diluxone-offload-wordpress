@@ -60,8 +60,8 @@ class DiluxOneOffload_Image_Editor_GD extends \WP_Image_Editor_GD {
 	 * @return true|\WP_Error True if loaded; \WP_Error on failure.
 	 */
 	public function load() {
-		// Already loaded: a GD resource before PHP 8, a GdImage object from
-		// PHP 8 on (is_resource() alone is false for it).
+		// Already loaded: a GdImage object on PHP 8.3, the minimum (is_resource()
+		// alone is false for it; a resource is still accepted).
 		if ( is_resource( $this->image ) || is_object( $this->image ) ) {
 			return true;
 		}

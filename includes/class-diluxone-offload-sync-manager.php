@@ -1283,7 +1283,7 @@ class SyncManager {
 	}
 
 	/**
-	 * @param resource|object $ch A curl handle (a resource before PHP 8, a CurlHandle after).
+	 * @param resource|object $ch A curl handle (a CurlHandle on PHP 8.3, the minimum; any other value is read by its id).
 	 */
 	private function handle_id( $ch ): string {
 		return is_object( $ch ) ? (string) spl_object_id( $ch ) : (string) (int) $ch;
