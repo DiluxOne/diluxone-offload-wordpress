@@ -100,6 +100,16 @@ class Issue163Test extends TestCase {
 		$this->assertMatchesRegularExpression( '/^test-unit-min:.*supports \(8\.3\)/m', $makefile );
 	}
 
+	public function test_the_real_storage_workflows_set_up_php_8_3_or_newer(): void {
+		foreach ( array( 'tests-real-azure.yml', 'tests-real-s3.yml' ) as $workflow ) {
+			$text = self::read( '.github/workflows/' . $workflow );
+			$this->assertGreaterThan( 0, (int) preg_match_all( '/php-version:\s*\'?(\d+)\.(\d+)/', $text, $versions, PREG_SET_ORDER ), $workflow . ' sets up no PHP' );
+			foreach ( $versions as $version ) {
+				$this->assertGreaterThanOrEqual( 803, (int) $version[1] * 100 + (int) $version[2], $workflow . ' sets up PHP ' . $version[1] . '.' . $version[2] );
+			}
+		}
+	}
+
 	public function test_2_2_0_announced_php_8_3_and_is_released(): void {
 		$readme = self::read( 'readme.txt' );
 		$this->assertSame( 1, preg_match( '/^==\s*Changelog\s*==[ \t]*$/mi', $readme, $heading, PREG_OFFSET_CAPTURE ) );
