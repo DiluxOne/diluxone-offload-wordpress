@@ -1,0 +1,16 @@
+{
+  "kind": "lane-decision",
+  "issue": 210,
+  "lane": "dependabot-red",
+  "decided_by": "policy",
+  "decided": "policy",
+  "rule": "policy/autonomy.yml#lanes.dependabot-red",
+  "policy": "DiluxOne/.github@79271ee83629",
+  "at": "2026-12-24T13:28:36Z",
+  "run": "https://github.com/DiluxOne/.github/actions/runs/51592396076",
+  "evidence": {
+    "why": "accepted by policy: lane dependabot-red, Dependabot's pull request #209",
+    "pr": 209,
+    "run": "https://github.com/DiluxOne/.github/actions/runs/51592396076"
+  }
+}
