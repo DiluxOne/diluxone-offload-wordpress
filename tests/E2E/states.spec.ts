@@ -15,6 +15,7 @@ import {
 	trackingCounts,
 	uninstallFakeS3,
 } from './helpers/fake-s3';
+import { answerAjax, refused } from './helpers/ajax';
 
 /**
  * The states the journey passes through too quickly to look at, or never
@@ -45,6 +46,11 @@ const banner = ( page: Page ) => page.locator( '.diluxone-offload-health-banner'
 function setHealth( health: { status: 'healthy' | 'unhealthy'; error_code?: string; error_message?: string; failures?: number; last_success_ago?: number } ): void {
 	const lastSuccess = health.last_success_ago === undefined ? 0 : `time() - ${ health.last_success_ago }`;
 	wp( [ 'eval', `update_option( \\DiluxOneOffload\\ConfigManager::HEALTH_OPTION, array( 'status' => '${ health.status }', 'last_check' => time(), 'last_success' => ${ lastSuccess }, 'error_code' => '${ health.error_code ?? '' }', 'error_message' => '${ health.error_message ?? '' }', 'error_source' => 'e2e', 'consecutive_failures' => ${ health.failures ?? 0 }, 'paused_notified' => true ) );` ] );
+}
+
+/** The stored health's error code and source: what both screens read it from. */
+function storedHealth(): { error_code: string; error_source: string } {
+	return JSON.parse( wp( [ 'eval', 'echo wp_json_encode( \\DiluxOneOffload\\ConfigManager::get_connection_health() );' ] ) );
 }
 
 /** A tracked file, synced or failed with `error`. */
@@ -175,6 +181,8 @@ test.describe.serial( 'Connection health: each pause and its banner', () => {
 		configureUnreachableProvider( 'OFFLOADING_ACTIVE' );
 	} );
 	test.afterAll( () => resetPlugin() );
+	// The Overview's cold-cache stats refresh against the fake account would record `network` over the health each case stores.
+	test.beforeEach( async ( { page } ) => answerAjax( page, { refresh_stats: refused( { message: 'stats not fetched in this spec' } ) } ) );
 
 	const cases = [
 		{ code: '403', title: 'Cloud Permission Denied', cta: 'Update Credentials', tab: /tab=credentials/, short: 'permission denied' },
@@ -200,6 +208,8 @@ test.describe.serial( 'Connection health: each pause and its banner', () => {
 			await expect( page.locator( '#health-status' ) ).toHaveText( `Unhealthy (${ c.short })` );
 			await expect( page.locator( '#health-failures' ) ).toContainText( '(uploads refused from 3)' );
 			await expect( wrap( page ) ).toContainText( 'Error source' );
+			// C3: nothing but this case wrote the stored health (no stats refresh's `network`), so the result does not hang on the runner's network timing, the nightly run's included. Without the beforeEach above, this line fails on the first case, whatever the timing.
+			expect( storedHealth() ).toMatchObject( { error_code: c.code, error_source: 'e2e' } );
 			await banner( page ).getByRole( 'link', { name: c.cta } ).click();
 			await expect( page ).toHaveURL( c.tab );
 		} );
