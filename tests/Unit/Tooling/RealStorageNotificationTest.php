@@ -146,6 +146,22 @@ class RealStorageNotificationTest extends TestCase {
 		}
 	}
 
+	// C4 -----------------------------------------------------------------
+
+	public function test_a_refused_issue_fails_the_step_and_says_why(): void {
+		foreach ( $this->steps() as $step ) {
+			$where = $step['file'] . ':' . $step['line'];
+			$run   = $this->run_step( $step, 'schedule', [ 'STUB_CREATE_FAILS' => '1' ] );
+			$this->assertNotSame( 0, $run['status'], "$where fails when GitHub refuses the issue:\n" . $run['output'] );
+			$this->assertStringContainsString( 'Resource not accessible by integration', $run['output'], "$where keeps GitHub's reason in the log" );
+			$this->assertMatchesRegularExpression(
+				'/^::error::.*' . preg_quote( $this->title( $step['suite'] ), '/' ) . '/m',
+				$run['output'],
+				"$where says in an error annotation which issue it could not open"
+			);
+		}
+	}
+
 	// Helpers ------------------------------------------------------------
 
 	private function title( string $suite ): string {
