@@ -138,10 +138,10 @@ class SyncManager {
 	/** @var int Files larger than this threshold (bytes) use chunked upload. */
 	private $chunked_threshold = 10485760;
 
-	/** @var resource|null The request's multi handle, kept across rounds (transport(); PHPStan reads the PHP 7.4 stubs, PHP 8 holds a CurlMultiHandle). */
+	/** @var \CurlMultiHandle|null The request's multi handle, kept across rounds (transport()). */
 	private $multi = null;
 
-	/** @var resource|null DNS and TLS sessions shared by the request's transfers (a CurlShareHandle on PHP 8). */
+	/** @var \CurlShareHandle|null DNS and TLS sessions shared by the request's transfers. */
 	private $share = null;
 
 	/**
@@ -152,7 +152,7 @@ class SyncManager {
 	 * connection that does have to be opened resumes its session. Released
 	 * when the batch ends (release_transport()).
 	 *
-	 * @return resource The multi handle (PHPStan reads the PHP 7.4 stubs; PHP 8 hands a CurlMultiHandle).
+	 * @return \CurlMultiHandle The multi handle.
 	 */
 	private function transport() {
 		if ( null === $this->multi ) {
@@ -170,7 +170,7 @@ class SyncManager {
 	 * Add a transfer to the request's multi handle, sharing its DNS and TLS
 	 * sessions.
 	 *
-	 * @param resource $ch The transfer's handle (a CurlHandle on PHP 8).
+	 * @param \CurlHandle $ch The transfer's handle.
 	 */
 	private function add_transfer( $ch ): void {
 		if ( null !== $this->share ) {
@@ -1127,7 +1127,7 @@ class SyncManager {
 					list( $task, $ch, $file_handle, $on_failure ) = $active[ $id ];
 					list( $kind, $i, $part )                      = $task;
 					$errno                                        = (int) $info['result'];
-					$transport                                    = 0 === $errno ? '' : curl_strerror( $errno );
+					$transport                                    = $this->transport_error( $errno );
 					if ( 'part' === $kind ) {
 						$this->part_result( $ch, $i, $part, $errno, $transport, $uploads, $parts_left, $tries, $queue, $results );
 					} else {
@@ -1163,7 +1163,7 @@ class SyncManager {
 	 * (and the commit queued after the last one), the part queued again after
 	 * a temporary error, or the file failed and its upload dropped.
 	 *
-	 * @param resource                                        $ch         The finished handle (PHPStan reads the PHP 7.4 stubs; PHP 8 hands a CurlHandle).
+	 * @param \CurlHandle                                     $ch         The finished handle.
 	 * @param int                                             $i          The file's index in the round.
 	 * @param int                                             $part       Part number.
 	 * @param int                                             $errno      cURL's error number, 0 when none.
@@ -1213,7 +1213,7 @@ class SyncManager {
 	 * status and body; a failed transfer runs what the provider asked for
 	 * (an unfinished multipart upload is aborted, so its parts are not billed).
 	 *
-	 * @param resource             $ch         The finished handle (PHPStan reads the PHP 7.4 stubs; PHP 8 hands a CurlHandle, which the curl functions accept).
+	 * @param \CurlHandle          $ch         The finished handle.
 	 * @param array<string, mixed> $file_info  The file it carried.
 	 * @param string               $transport  cURL's error, '' when none.
 	 * @param callable|null        $on_failure What to run when it failed.
@@ -1249,7 +1249,7 @@ class SyncManager {
 	 * timed-out or unreachable transfer was recorded as a bare "HTTP 0",
 	 * which told the user nothing.
 	 *
-	 * @param resource $mh The multi handle, with every handle added (PHPStan reads the PHP 7.4 stubs; at runtime PHP 8 hands a CurlMultiHandle, which every curl_multi_* call accepts).
+	 * @param \CurlMultiHandle $mh The multi handle, with every handle added.
 	 * @return array<string, string> Transport error message per handle id ('' when none).
 	 */
 	private function run_multi( $mh ): array {
@@ -1261,7 +1261,7 @@ class SyncManager {
 			$info = curl_multi_info_read( $mh );
 			while ( false !== $info ) {
 				$id            = $this->handle_id( $info['handle'] );
-				$errors[ $id ] = 0 === (int) $info['result'] ? '' : curl_strerror( (int) $info['result'] );
+				$errors[ $id ] = $this->transport_error( (int) $info['result'] );
 				$info          = curl_multi_info_read( $mh );
 			}
 		} while ( $running > 0 );
@@ -1269,7 +1269,21 @@ class SyncManager {
 	}
 
 	/**
-	 * @param resource|object $ch A curl handle (a resource before PHP 8, a CurlHandle after).
+	 * The message cURL gives for a transfer's error number: '' when there is none, and
+	 * the number itself when cURL has no message for it (curl_strerror() then
+	 * returns null).
+	 *
+	 * @param int $errno cURL's error number, 0 when none.
+	 */
+	private function transport_error( int $errno ): string {
+		if ( 0 === $errno ) {
+			return '';
+		}
+		return curl_strerror( $errno ) ?? 'cURL error ' . $errno;
+	}
+
+	/**
+	 * @param resource|object $ch A curl handle (a CurlHandle on PHP 8.3, the minimum; any other value is read by its id).
 	 */
 	private function handle_id( $ch ): string {
 		return is_object( $ch ) ? (string) spl_object_id( $ch ) : (string) (int) $ch;

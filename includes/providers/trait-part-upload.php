@@ -31,7 +31,7 @@ trait PartUpload {
 	/**
 	 * Make a cURL handle send one part of the file as its body.
 	 *
-	 * @param resource      $ch     The handle (PHPStan reads the PHP 7.4 stubs; PHP 8 hands a CurlHandle, which curl_setopt_array() accepts).
+	 * @param \CurlHandle   $ch     The handle.
 	 * @param ChunkedUpload $upload The upload.
 	 * @param int           $part   Part number, from 1.
 	 * @return resource|null The file handle to close once the transfer ends; null when the file cannot be read there.
