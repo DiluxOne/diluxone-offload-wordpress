@@ -79,6 +79,50 @@ class RealStorageNotificationTest extends TestCase {
 		}
 	}
 
+	// C2 -----------------------------------------------------------------
+
+	public function test_an_open_issue_of_the_same_suite_and_commit_gets_a_comment(): void {
+		foreach ( $this->steps() as $step ) {
+			$where = $step['file'] . ':' . $step['line'];
+			$open  = (string) json_encode(
+				[
+					[
+						'number' => 31,
+						'title'  => $this->title( $step['suite'] ),
+					],
+				]
+			);
+			$run   = $this->run_step( $step, 'push', [ 'STUB_OPEN_ISSUES' => $open ] );
+			$this->assertSame( 0, $run['status'], "$where exits 0:\n" . $run['output'] );
+			$this->assertCount( 0, $this->calls( $run, [ 'issue', 'create' ] ), "$where opens no second issue" );
+			$comments = $this->calls( $run, [ 'issue', 'comment', '31' ] );
+			$this->assertCount( 1, $comments, "$where comments on the open issue" );
+			$this->assertStringContainsString( self::RUN_URL, (string) $this->option( $comments[0], '--body' ), "$where links the run in its comment" );
+		}
+	}
+
+	public function test_another_suites_open_issue_on_the_same_commit_is_not_reused(): void {
+		$steps = $this->steps();
+		foreach ( $steps as $step ) {
+			$where  = $step['file'] . ':' . $step['line'];
+			$others = [];
+			foreach ( $steps as $other ) {
+				if ( $other['suite'] !== $step['suite'] ) {
+					$others[] = [
+						'number' => count( $others ) + 50,
+						'title'  => $this->title( $other['suite'] ),
+					];
+				}
+			}
+			$run = $this->run_step( $step, 'push', [ 'STUB_OPEN_ISSUES' => (string) json_encode( $others ) ] );
+			$this->assertSame( 0, $run['status'], "$where exits 0:\n" . $run['output'] );
+			$this->assertCount( 0, $this->calls( $run, [ 'issue', 'comment' ] ), "$where does not comment on another suite's issue" );
+			$creates = $this->calls( $run, [ 'issue', 'create' ] );
+			$this->assertCount( 1, $creates, "$where opens an issue of its own" );
+			$this->assertSame( $this->title( $step['suite'] ), $this->option( $creates[0], '--title' ), "$where titles it with its own suite" );
+		}
+	}
+
 	// Helpers ------------------------------------------------------------
 
 	private function title( string $suite ): string {
