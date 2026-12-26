@@ -50,6 +50,8 @@ make test-unit      # explicit
 
 `make test-unit` and `make test-unit-min` (the same suite on PHP 7.4) compile the translation catalogues (`languages/*.mo`, git-ignored) first with `make i18n-compile`, as CI does before the tests, so they pass on a fresh clone.
 
+The unit and integration suites run on three PHPUnits, the newest each PHP resolves from `composer.json`'s `^9.6.38 || ^11.5.50 || ^13.5.2`: 9.6 on PHP 7.4 to 8.1, 11.5 on PHP 8.2 and 8.3, and 13 (which needs PHP 8.4.1) on PHP 8.4 and later, where the analysis tools and the integration suite run. Psalm 7 needs PHP 8.2 and its PHPUnit plugin conflicts with PHPUnit below 11, so a job that installs every dev tool needs PHP 8.2 or later: the real-storage jobs install on PHP 8.2, get PHPUnit 11.5, and run it in wp-env's PHP 8.5. A test must work on all three: every docblock annotation (`@dataProvider`, `@group`, `@preserveGlobalState`, `@runTestsInSeparateProcesses`, `@beforeClass`) keeps its attribute (`#[DataProvider('x')]` and so on, imported from `PHPUnit\Framework\Attributes`) on a line of its own below it, every data provider is `public static` and gives no more arguments than its test takes, and a test that expects a PHP warning checks what the code returns instead of an exception, since PHPUnit 10 and later no longer turn warnings into exceptions. `PhpUnitCompatibilityTest` holds the suites and both `phpunit` configurations to this. PHPUnit 9.6 and 11.5 may warn that the configuration, written for 13, does not pass their schema validation, and run the same suite.
+
 When you add a new unit test:
 
 - Name it after the class it tests (`CryptoTest.php` for the crypto class) and keep it next to the tests of the same area.

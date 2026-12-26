@@ -5,6 +5,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Integration\LocalBlobServer;
 use DiluxOneOffload\Providers\AzureProvider;
 use DiluxOneOffload\ConfigManager;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * What the Azure provider does when the cloud says no: transport errors,
@@ -309,6 +310,7 @@ class ProviderErrorPathsTest extends TestCase {
 	}
 
 	/** @dataProvider retryableTransportErrors */
+	#[DataProvider('retryableTransportErrors')]
 	public function test_azure_list_retries_transport_errors_and_classifies_them( string $message, string $code ): void {
 		$GLOBALS['_test_wp_http'] = fn() => new \WP_Error( 'x', $message );
 		try {
@@ -324,7 +326,7 @@ class ProviderErrorPathsTest extends TestCase {
 	}
 
 	/** @return array<string, array{string,string}> */
-	public function retryableTransportErrors(): array {
+	public static function retryableTransportErrors(): array {
 		return array(
 			'timeout' => array( 'Operation timed out after 60000 ms', 'timeout' ),
 			'network' => array( 'cURL error 7: Failed to connect', 'network' ),

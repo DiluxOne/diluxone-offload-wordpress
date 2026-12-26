@@ -6,6 +6,7 @@ use DiluxOneOffload\Factories\CloudStorageFactory;
 use DiluxOneOffload\Interfaces\CloudStorageClientInterface;
 use DiluxOneOffload\Providers\AzureProvider;
 use DiluxOneOffload\Providers\S3CompatibleProvider;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Unit tests for CloudStorageFactory — provider instantiation, supported
@@ -76,7 +77,7 @@ class CloudStorageFactoryTest extends TestCase {
     }
 
     /** @return array<string, array{0: array<string, mixed>, 1: string}> */
-    public function serviceConfigs(): array {
+    public static function serviceConfigs(): array {
         return [
             'an S3 preset names its service' => [['cloud_provider' => 's3', 'provider_config' => ['preset' => 'r2']], 'Cloudflare R2'],
             'Amazon'                         => [['cloud_provider' => 's3', 'provider_config' => ['preset' => 'aws']], 'Amazon S3'],
@@ -92,6 +93,7 @@ class CloudStorageFactoryTest extends TestCase {
      * @dataProvider serviceConfigs
      * @param array<string, mixed> $config
      */
+    #[DataProvider('serviceConfigs')]
     public function test_the_service_label_names_the_preset_except_custom(array $config, string $label): void {
         $this->assertSame($label, CloudStorageFactory::get_service_label($config));
     }

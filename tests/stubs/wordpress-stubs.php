@@ -248,7 +248,10 @@ if (!function_exists('_test_wp_http_dispatch')) {
         // real transport behaves. The stream wrapper's read path depends on it.
         if (is_array($response) && !empty($args['stream']) && !empty($args['filename'])) {
             @mkdir(dirname($args['filename']), 0777, true);
-            file_put_contents($args['filename'], (string) ($response['body'] ?? ''));
+            // WP_Http answers a WP_Error when it cannot open the target file.
+            if (false === @file_put_contents($args['filename'], (string) ($response['body'] ?? ''))) {
+                return new WP_Error('http_request_failed', sprintf('Could not open handle for fopen() to %s.', $args['filename']));
+            }
             $response['body'] = '';
         }
         return $response;

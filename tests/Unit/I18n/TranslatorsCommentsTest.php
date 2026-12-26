@@ -2,6 +2,7 @@
 namespace Tests\Unit\I18n;
 
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * WP-CLI 3.x's `make-pot` attaches a translators comment to a translation
@@ -67,7 +68,7 @@ class TranslatorsCommentsTest extends TestCase {
 	}
 
 	/** @return array<string, array{string, string, string}> */
-	public function the_four_strings(): array {
+	public static function the_four_strings(): array {
 		return [
 			'admin: the container' => [ 'includes/class-diluxone-offload-admin.php', 'the Azure Blob Storage container %s', 'translators: %s: the name of the storage container' ],
 			'admin: nothing synced' => [ 'includes/class-diluxone-offload-admin.php', 'Configured for %s. Nothing synced yet.', 'translators: %s: where the files go' ],
@@ -77,6 +78,7 @@ class TranslatorsCommentsTest extends TestCase {
 	}
 
 	/** @dataProvider the_four_strings */
+	#[DataProvider('the_four_strings')]
 	public function test_the_string_carries_its_translators_comment( string $file, string $msgid, string $expected ): void {
 		$found = array_values(
 			array_filter(

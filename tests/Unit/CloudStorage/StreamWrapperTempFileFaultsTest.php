@@ -4,6 +4,8 @@ namespace Tests\Unit\CloudStorage;
 use PHPUnit\Framework\TestCase;
 use DiluxOneOffload\CloudStreamWrapper;
 use DiluxOneOffload\Enums\PluginState;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * The wrapper when its temp file cannot be written: a full or read-only
@@ -18,6 +20,8 @@ use DiluxOneOffload\Enums\PluginState;
  * @runTestsInSeparateProcesses
  * @preserveGlobalState disabled
  */
+#[PreserveGlobalState(false)]
+#[RunTestsInSeparateProcesses]
 class StreamWrapperTempFileFaultsTest extends TestCase {
 
 	private const P = 'diluxoneoffload';

@@ -10,6 +10,7 @@ use DiluxOneOffload\ConfigManager;
 use DiluxOneOffload\DiluxOneOffloadDB as DB;
 use DiluxOneOffload\Enums\PluginState;
 use WPAjaxDieContinueException;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * The plugin's AJAX handlers beyond the happy path: the two-step start
@@ -187,6 +188,7 @@ class PluginAjaxExtrasTest extends IntegrationTestCase {
      *
      * @dataProvider statesAfterASync
      */
+    #[DataProvider('statesAfterASync')]
     public function test_a_finished_sync_seen_later_keeps_the_state_it_left(string $state): void {
         ConfigManager::set_state($state);
         update_option('diluxone_offload_sync_meta', ['status' => 'completed', 'sync_session_id' => 'old', 'last_heartbeat' => time() - 500, 'total_files' => 1], false);
@@ -196,7 +198,7 @@ class PluginAjaxExtrasTest extends IntegrationTestCase {
     }
 
     /** @return array<string, array{string}> */
-    public function statesAfterASync(): array {
+    public static function statesAfterASync(): array {
         return [
             'synced'             => [PluginState::SYNCED],
             'offloading active'  => [PluginState::OFFLOADING_ACTIVE],

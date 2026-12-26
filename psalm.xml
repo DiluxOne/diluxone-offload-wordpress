@@ -106,5 +106,30 @@
         <ParamNameMismatch errorLevel="suppress" />
         <UnresolvableInclude errorLevel="suppress" />
         <RiskyTruthyFalsyComparison errorLevel="suppress" />
+        <!--
+          Psalm 7 and the WordPress plugin's 3.x hook checks (#200): none is
+          a taint finding. Override is a PHP 8.3 attribute the plugin cannot
+          use while it supports 7.4; the WordPress core files and hooks the
+          plugin adds to are not in the analysed tree. MissingFile and
+          InvalidGlobal are suppressed only in the files that need them: the
+          files that include WordPress core's wp-admin/includes/*.php, and the
+          plugin's main file, which WordPress loads from the global scope.
+        -->
+        <MissingOverrideAttribute errorLevel="suppress" />
+        <PluginIssue name="HookInvalidArgs" errorLevel="suppress" />
+        <PluginIssue name="HookNotFound" errorLevel="suppress" />
+        <MissingFile>
+            <errorLevel type="suppress">
+                <file name="includes/class-diluxone-offload-admin.php" />
+                <file name="includes/class-diluxone-offload-cloud-stream-wrapper.php" />
+                <file name="includes/class-diluxone-offload-db.php" />
+                <file name="includes/class-diluxone-offload-plugin-enhanced.php" />
+            </errorLevel>
+        </MissingFile>
+        <InvalidGlobal>
+            <errorLevel type="suppress">
+                <file name="diluxone-offload.php" />
+            </errorLevel>
+        </InvalidGlobal>
     </issueHandlers>
 </psalm>

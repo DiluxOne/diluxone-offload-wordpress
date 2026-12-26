@@ -3,6 +3,7 @@ namespace Tests\Unit;
 
 use DiluxOneOffload\Clock;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Every time budget is measured on the monotonic clock. A wall clock stepped
@@ -40,6 +41,7 @@ class ClockTest extends TestCase {
 	}
 
 	/** @dataProvider sources */
+	#[DataProvider('sources')]
 	public function test_no_budget_is_measured_on_the_wall_clock( string $file ): void {
 		$this->assertDoesNotMatchRegularExpression(
 			'/\bmicrotime\s*\(/',

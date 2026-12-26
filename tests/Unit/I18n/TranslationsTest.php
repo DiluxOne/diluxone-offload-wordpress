@@ -2,6 +2,7 @@
 namespace Tests\Unit\I18n;
 
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * The provider selector names its S3 option "S3-compatible storage", without
@@ -16,7 +17,7 @@ class TranslationsTest extends TestCase {
 	private const OLD_LABEL = 'S3-compatible storage (Amazon S3, Cloudflare R2, Backblaze B2, Google Cloud Storage, Hetzner, Scaleway, OVHcloud, MinIO, …)';
 
 	/** @return array<string, array{string}> */
-	public function locales(): array {
+	public static function locales(): array {
 		$locales = [];
 		foreach ( glob( dirname( __DIR__, 3 ) . '/languages/diluxone-offload-*.po' ) ?: [] as $po ) {
 			$locale             = (string) preg_replace( '/^diluxone-offload-(.+)\.po$/', '$1', basename( $po ) );
@@ -30,6 +31,7 @@ class TranslationsTest extends TestCase {
 	}
 
 	/** @dataProvider locales */
+	#[DataProvider('locales')]
 	public function test_the_po_translates_the_short_label_and_drops_the_long_one( string $locale ): void {
 		$entries = $this->read_po( $this->path( $locale, 'po' ) );
 		$this->assertArrayHasKey( self::LABEL, $entries );
@@ -38,6 +40,7 @@ class TranslationsTest extends TestCase {
 	}
 
 	/** @dataProvider locales */
+	#[DataProvider('locales')]
 	public function test_the_mo_translates_the_short_label_and_drops_the_long_one( string $locale ): void {
 		$entries = $this->read_mo( $this->path( $locale, 'mo' ) );
 		$this->assertArrayHasKey( self::LABEL, $entries, 'the .mo is compiled from the .po' );

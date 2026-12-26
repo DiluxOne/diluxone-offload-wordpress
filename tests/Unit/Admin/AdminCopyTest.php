@@ -3,6 +3,7 @@ namespace Tests\Unit\Admin;
 
 use DiluxOneOffload\Admin;
 use DiluxOneOffload\CloudStreamWrapper;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * What the admin says, built from what the plugin already keeps: the labels
@@ -20,7 +21,7 @@ class AdminCopyTest extends AdminTestCase {
 	// ── Skip reasons ────────────────────────────────────────
 
 	/** @return array<string, array{string, string}> */
-	public function skipReasons(): array {
+	public static function skipReasons(): array {
 		return array(
 			'empty'            => array( 'empty_file', 'Empty files' ),
 			'excluded folder'  => array( 'excluded_folder', 'In a folder Settings › Transfers leaves out' ),
@@ -38,6 +39,7 @@ class AdminCopyTest extends AdminTestCase {
 	}
 
 	/** @dataProvider skipReasons */
+	#[DataProvider('skipReasons')]
 	public function test_each_skip_reason_has_one_label_and_an_unknown_one_shows_as_is( string $reason, string $label ): void {
 		$this->assertSame( $label, Admin::skip_reason_label( $reason ) );
 	}
@@ -45,7 +47,7 @@ class AdminCopyTest extends AdminTestCase {
 	// ── Pause reason and banner ─────────────────────────────
 
 	/** @return array<string, array{string, string}> */
-	public function pauseReasons(): array {
+	public static function pauseReasons(): array {
 		return array(
 			'decrypt'   => array( 'decrypt_failed', 'credentials unreadable' ),
 			'401'       => array( '401', 'permission denied' ),
@@ -58,6 +60,7 @@ class AdminCopyTest extends AdminTestCase {
 	}
 
 	/** @dataProvider pauseReasons */
+	#[DataProvider('pauseReasons')]
 	public function test_the_short_pause_reason_per_error_code( string $code, string $reason ): void {
 		$this->assertSame( $reason, Admin::pause_reason_short( $code ) );
 	}
@@ -119,7 +122,7 @@ class AdminCopyTest extends AdminTestCase {
 	}
 
 	/** @return array<string, array{int, string}> */
-	public function lastSuccess(): array {
+	public static function lastSuccess(): array {
 		return array(
 			'just broke'  => array( 120, '' ),
 			'minutes'     => array( 10 * 60 + 5, 'Last successful connection: 10 minutes ago' ),
@@ -131,6 +134,7 @@ class AdminCopyTest extends AdminTestCase {
 	}
 
 	/** @dataProvider lastSuccess */
+	#[DataProvider('lastSuccess')]
 	public function test_the_banner_says_when_the_last_success_was_unless_it_just_broke( int $ago, string $line ): void {
 		$html = $this->banner( array( 'error_code' => '500', 'last_success' => time() - $ago ) );
 
@@ -149,7 +153,7 @@ class AdminCopyTest extends AdminTestCase {
 	}
 
 	/** @return array<string, array{string, string, string, string}> */
-	public function payloads(): array {
+	public static function payloads(): array {
 		return array(
 			'overview'        => array( 'overview', 'DiluxOneOffloadOverview', 'diluxone-offload-admin-overview', 'stats_failed' ),
 			'cloud provider'  => array( 'cloud-provider', 'DiluxOneOffloadProvider', 'diluxone-offload-admin-cloud-provider', 'connection_failed' ),
@@ -159,6 +163,7 @@ class AdminCopyTest extends AdminTestCase {
 	}
 
 	/** @dataProvider payloads */
+	#[DataProvider('payloads')]
 	public function test_each_script_gets_its_object_handle_strings_and_urls( string $tab, string $object, string $handle, string $string_key ): void {
 		$bag = self::call( 'tab_payload', $tab );
 
@@ -340,7 +345,7 @@ class AdminCopyTest extends AdminTestCase {
 	}
 
 	/** @return array<string, array{string, string, string, string[]}> */
-	public function railNotes(): array {
+	public static function railNotes(): array {
 		$u = static fn( string $q ): string => 'https://example.test/wp-admin/admin.php?' . $q;
 		return array(
 			'overview'           => array( 'overview', '', 'What this screen is for', array( $u( 'page=diluxone-offload-provider&tab=connection' ), $u( 'page=diluxone-offload-sync&tab=sync' ), $u( 'page=diluxone-offload-status&tab=health' ), 'https://wordpress.org/support/plugin/diluxone-offload/' ) ),
@@ -362,6 +367,7 @@ class AdminCopyTest extends AdminTestCase {
 	 * @dataProvider railNotes
 	 * @param string[] $urls
 	 */
+	#[DataProvider('railNotes')]
 	public function test_each_screen_and_tab_has_its_note_and_related_links( string $screen, string $tab, string $title, array $urls ): void {
 		$rail = $this->rail( $screen, $tab );
 

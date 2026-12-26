@@ -1,6 +1,7 @@
 <?php
 namespace Tests\Integration;
 
+use PHPUnit\Framework\Attributes\BeforeClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -47,6 +48,7 @@ class IntegrationTestCase extends TestCase {
     /**
      * @beforeClass
      */
+    #[BeforeClass]
     public static function setUpTableName(): void {
         self::$table_name = \DiluxOneOffload\DiluxOneOffloadDB::get_table_name();
     }

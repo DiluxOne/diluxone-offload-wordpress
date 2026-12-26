@@ -3,6 +3,7 @@ namespace Tests\Unit\Providers;
 
 use PHPUnit\Framework\TestCase;
 use DiluxOneOffload\Providers\S3Presets;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * The preset table: what each service derives from a region and a bucket,
@@ -11,7 +12,7 @@ use DiluxOneOffload\Providers\S3Presets;
 class S3PresetsTest extends TestCase {
 
 	/** @return array<string,array{0:string,1:string,2:string,3:string}> */
-	public function derived(): array {
+	public static function derived(): array {
 		return array(
 			'aws'    => array( 'aws', 'eu-west-1', 'https://s3.eu-west-1.amazonaws.com', 'https://demo.s3.eu-west-1.amazonaws.com' ),
 			'b2'     => array( 'b2', 'us-west-004', 'https://s3.us-west-004.backblazeb2.com', 'https://demo.s3.us-west-004.backblazeb2.com' ),
@@ -27,6 +28,7 @@ class S3PresetsTest extends TestCase {
 	}
 
 	/** @dataProvider derived */
+	#[DataProvider('derived')]
 	public function test_a_preset_derives_the_endpoint_and_the_public_url( string $preset, string $region, string $endpoint, string $public ): void {
 		$this->assertSame( $endpoint, S3Presets::endpoint( $preset, $region ) );
 		$this->assertSame( $public, S3Presets::public_url( $preset, 'demo', $region ) );
