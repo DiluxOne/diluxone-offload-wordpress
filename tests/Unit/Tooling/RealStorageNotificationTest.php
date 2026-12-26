@@ -123,6 +123,29 @@ class RealStorageNotificationTest extends TestCase {
 		}
 	}
 
+	// C3 -----------------------------------------------------------------
+
+	public function test_the_pull_request_gets_its_comment_even_when_the_issue_is_refused(): void {
+		foreach ( [ '', '1' ] as $refused ) {
+			foreach ( $this->steps() as $step ) {
+				$where = $step['file'] . ':' . $step['line'] . ( $refused ? ' (issue refused)' : '' );
+				$run   = $this->run_step(
+					$step,
+					'push',
+					[
+						'STUB_PR_NUMBER'    => '7',
+						'STUB_PR_AUTHOR'    => 'someone-else',
+						'STUB_CREATE_FAILS' => $refused,
+					]
+				);
+				$comments = $this->calls( $run, [ 'pr', 'comment', '7' ] );
+				$this->assertCount( 1, $comments, "$where comments on the pull request:\n" . $run['output'] );
+				$this->assertStringContainsString( self::RUN_URL, (string) $this->option( $comments[0], '--body' ), "$where links the run on the pull request" );
+				$this->assertStringContainsString( '(' . $step['suite'] . ')', (string) $this->option( $comments[0], '--body' ), "$where names its suite on the pull request" );
+			}
+		}
+	}
+
 	// Helpers ------------------------------------------------------------
 
 	private function title( string $suite ): string {
