@@ -162,6 +162,105 @@ class RealStorageNotificationTest extends TestCase {
 		}
 	}
 
+	// C5 -----------------------------------------------------------------
+
+	public function test_no_step_passes_a_label_an_assignee_or_another_suites_title(): void {
+		$this->assertSame( [], $this->problems( $this->steps() ) );
+	}
+
+	public function test_a_label_an_assignee_or_a_shared_title_is_named_with_its_file_and_line(): void {
+		$steps = $this->steps();
+
+		$label = $this->mutate( $steps, 2, 'gh issue create --title "$title"', 'gh issue create --title "$title" --label bug' );
+		$this->assertContains( $label['where'] . ': passes --label to gh issue', $this->problems( $label['steps'] ) );
+
+		$assignee = $this->mutate( $steps, 0, 'gh issue create --title "$title"', 'gh issue create --assignee someone --title "$title"' );
+		$this->assertContains( $assignee['where'] . ': passes --assignee to gh issue', $this->problems( $assignee['steps'] ) );
+
+		$shared = $this->mutate( $steps, 3, 'Real-storage suite (B2)', 'Real-storage suite (R2)' );
+		$this->assertContains( $shared['where'] . ': the title does not name its suite (B2)', $this->problems( $shared['steps'] ) );
+		$this->assertContains( $shared['where'] . ': the title is also the one of ' . $steps[2]['file'] . ':' . $this->title_line( $steps[2] ), $this->problems( $shared['steps'] ) );
+
+		$owner = $this->mutate( $steps, 1, 'owner="$(', 'org="${{ github.repository_owner }}"; owner="$(' );
+		$this->assertContains( $owner['where'] . ': mentions github.repository_owner, an organisation nobody is notified through', $this->problems( $owner['steps'] ) );
+	}
+
+	/**
+	 * What is wrong with the notification steps, one line each, starting
+	 * with the file and the line.
+	 *
+	 * @param list<array{file: string, line: int, suite: string, lines: array<int, string>, script: string}> $steps
+	 * @return list<string>
+	 */
+	private function problems( array $steps ): array {
+		$problems = [];
+		$titles   = [];
+		foreach ( $steps as $step ) {
+			$has_title = false;
+			foreach ( $step['lines'] as $number => $text ) {
+				$where = $step['file'] . ':' . $number;
+				if ( preg_match( '/\bgh\s+issue\b/', $text ) ) {
+					foreach ( [ 'label', 'assignee' ] as $flag ) {
+						if ( preg_match( '/\s--(add-)?' . $flag . '\b|\s-' . $flag[0] . '\s/', $text ) ) {
+							$problems[] = "$where: passes --$flag to gh issue";
+						}
+					}
+				}
+				if ( false !== strpos( $text, 'repository_owner' ) ) {
+					$problems[] = "$where: mentions github.repository_owner, an organisation nobody is notified through";
+				}
+				if ( preg_match( '/^\s*title="([^"]*)"/', $text, $m ) ) {
+					$has_title = true;
+					if ( false === strpos( $m[1], '(' . $step['suite'] . ')' ) ) {
+						$problems[] = "$where: the title does not name its suite ({$step['suite']})";
+					}
+					if ( isset( $titles[ $m[1] ] ) ) {
+						$problems[] = "$where: the title is also the one of " . $titles[ $m[1] ];
+					}
+					$titles[ $m[1] ] = $where;
+				}
+			}
+			if ( ! $has_title ) {
+				$problems[] = $step['file'] . ':' . $step['line'] . ': the step sets no title="…"';
+			}
+		}
+		return $problems;
+	}
+
+	/**
+	 * A copy of the steps with one replacement made in the first line of a
+	 * step that holds the text, and that line's location.
+	 *
+	 * @param list<array{file: string, line: int, suite: string, lines: array<int, string>, script: string}> $steps
+	 * @return array{steps: list<array{file: string, line: int, suite: string, lines: array<int, string>, script: string}>, where: string}
+	 */
+	private function mutate( array $steps, int $index, string $search, string $replace ): array {
+		foreach ( $steps[ $index ]['lines'] as $number => $text ) {
+			if ( false !== strpos( $text, $search ) ) {
+				$steps[ $index ]['lines'][ $number ] = str_replace( $search, $replace, $text );
+				return [
+					'steps' => $steps,
+					'where' => $steps[ $index ]['file'] . ':' . $number,
+				];
+			}
+		}
+		$this->fail( $steps[ $index ]['file'] . ':' . $steps[ $index ]['line'] . " has no line with $search" );
+	}
+
+	/**
+	 * The line number of a step's title="…".
+	 *
+	 * @param array{file: string, line: int, suite: string, lines: array<int, string>, script: string} $step
+	 */
+	private function title_line( array $step ): int {
+		foreach ( $step['lines'] as $number => $text ) {
+			if ( preg_match( '/^\s*title="/', $text ) ) {
+				return $number;
+			}
+		}
+		return 0;
+	}
+
 	// Helpers ------------------------------------------------------------
 
 	private function title( string $suite ): string {
