@@ -1,0 +1,309 @@
+<?php
+namespace Tests\Unit\Tooling;
+
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The step "Open an issue and notify the pull request when main is broken"
+ * of the real-storage workflows (#216): it is read from the two workflow
+ * files as text and its script is run with bash against a stub `gh`, so
+ * nothing here touches the network.
+ */
+class RealStorageNotificationTest extends TestCase {
+
+	private const STEP_NAME = 'Open an issue and notify the pull request when main is broken';
+
+	private const SHA = 'abcdef1234567890abcdef1234567890abcdef12';
+
+	private const RUN_URL = 'https://github.com/DiluxOne/diluxone-offload-wordpress/actions/runs/42';
+
+	private const CODE_OWNER = 'fake-owner';
+
+	/**
+	 * The suites, in the order their steps appear in each file.
+	 *
+	 * @var array<string, list<string>>
+	 */
+	private const SUITES = [
+		'.github/workflows/tests-real-azure.yml' => [ 'Azure' ],
+		'.github/workflows/tests-real-s3.yml'    => [ 'S3', 'R2', 'B2', 'Google' ],
+	];
+
+	/** @var list<string> */
+	private $dirs = [];
+
+	protected function tearDown(): void {
+		foreach ( $this->dirs as $dir ) {
+			exec( 'rm -rf ' . escapeshellarg( $dir ) );
+		}
+		$this->dirs = [];
+	}
+
+	// C1 -----------------------------------------------------------------
+
+	public function test_each_suite_opens_an_issue_of_its_own_naming_the_code_owner(): void {
+		foreach ( [ 'push', 'schedule' ] as $event ) {
+			foreach ( $this->steps() as $step ) {
+				$where = $step['file'] . ':' . $step['line'] . " ($event)";
+				$run   = $this->run_step( $step, $event, [] );
+				$this->assertSame( 0, $run['status'], "$where exits 0 when GitHub accepts everything:\n" . $run['output'] );
+
+				$creates = $this->calls( $run, [ 'issue', 'create' ] );
+				$this->assertCount( 1, $creates, "$where opens exactly one issue" );
+				$args = $creates[0];
+				$this->assertSame( $this->title( $step['suite'] ), $this->option( $args, '--title' ), "$where titles the issue with its suite and the commit" );
+				$body = (string) $this->option( $args, '--body' );
+				$this->assertStringContainsString( self::RUN_URL, $body, "$where links the run" );
+				$this->assertStringContainsString( '@' . self::CODE_OWNER, $body, "$where mentions the code owner" );
+				$this->assertStringNotContainsString( '@DiluxOne', $body, "$where does not mention the organisation" );
+				foreach ( $args as $arg ) {
+					$this->assertDoesNotMatchRegularExpression( '/^--(label|assignee)(=|$)|^-[la]$/', $arg, "$where opens its issue with no label and no assignee" );
+				}
+			}
+		}
+	}
+
+	public function test_the_pull_requests_author_is_mentioned_when_another_person(): void {
+		foreach ( $this->steps() as $step ) {
+			$where = $step['file'] . ':' . $step['line'];
+
+			$run  = $this->run_step( $step, 'push', [ 'STUB_PR_NUMBER' => '7', 'STUB_PR_AUTHOR' => 'someone-else' ] );
+			$body = (string) $this->option( $this->calls( $run, [ 'issue', 'create' ] )[0] ?? [], '--body' );
+			$this->assertStringContainsString( '@' . self::CODE_OWNER, $body, "$where mentions the code owner" );
+			$this->assertStringContainsString( '@someone-else', $body, "$where mentions the pull request's author" );
+			$this->assertStringContainsString( '#7', $body, "$where names the pull request" );
+
+			$run  = $this->run_step( $step, 'push', [ 'STUB_PR_NUMBER' => '7', 'STUB_PR_AUTHOR' => 'Fake-Owner' ] );
+			$body = (string) $this->option( $this->calls( $run, [ 'issue', 'create' ] )[0] ?? [], '--body' );
+			$this->assertSame( 1, substr_count( strtolower( $body ), '@' . self::CODE_OWNER ), "$where mentions the code owner once when they wrote the pull request" );
+		}
+	}
+
+	// Helpers ------------------------------------------------------------
+
+	private function title( string $suite ): string {
+		return 'Real-storage suite (' . $suite . ') failed on main (' . substr( self::SHA, 0, 7 ) . ')';
+	}
+
+	/**
+	 * The five notification steps: their file, the line of their name, the
+	 * suite they belong to, their lines and their `run:` script.
+	 *
+	 * @return list<array{file: string, line: int, suite: string, lines: array<int, string>, script: string}>
+	 */
+	private function steps(): array {
+		$root  = dirname( __DIR__, 3 );
+		$steps = [];
+		foreach ( self::SUITES as $file => $suites ) {
+			$lines = explode( "\n", (string) file_get_contents( $root . '/' . $file ) );
+			$found = [];
+			foreach ( $lines as $i => $text ) {
+				if ( trim( $text ) === '- name: ' . self::STEP_NAME ) {
+					$found[] = $i;
+				}
+			}
+			$this->assertCount( count( $suites ), $found, "$file has one notification step per suite" );
+			foreach ( $found as $n => $start ) {
+				$indent = strlen( $lines[ $start ] ) - strlen( ltrim( $lines[ $start ] ) );
+				$own    = [];
+				for ( $i = $start; $i < count( $lines ); $i++ ) {
+					$text  = $lines[ $i ];
+					$depth = strlen( $text ) - strlen( ltrim( $text ) );
+					if ( $i > $start && '' !== trim( $text ) && $depth <= $indent ) {
+						break;
+					}
+					$own[ $i + 1 ] = $text;
+				}
+				$steps[] = [
+					'file'   => $file,
+					'line'   => $start + 1,
+					'suite'  => $suites[ $n ],
+					'lines'  => $own,
+					'script' => $this->script( $own, $file . ':' . ( $start + 1 ) ),
+				];
+			}
+		}
+		return $steps;
+	}
+
+	/**
+	 * The `run: |` block of a step, dedented.
+	 *
+	 * @param array<int, string> $lines The step's lines, by line number.
+	 */
+	private function script( array $lines, string $where ): string {
+		$script = [];
+		$key    = null;
+		$body   = null;
+		foreach ( $lines as $text ) {
+			if ( null === $key ) {
+				if ( preg_match( '/^(\s*)run:\s*\|\s*$/', $text, $m ) ) {
+					$key = strlen( $m[1] );
+				}
+				continue;
+			}
+			$depth = strlen( $text ) - strlen( ltrim( $text ) );
+			if ( '' !== trim( $text ) && $depth <= $key ) {
+				break;
+			}
+			if ( null === $body && '' !== trim( $text ) ) {
+				$body = $depth;
+			}
+			$script[] = (string) substr( $text, (int) $body );
+		}
+		$this->assertNotNull( $key, "$where has a run: | script" );
+		return implode( "\n", $script ) . "\n";
+	}
+
+	/**
+	 * Runs a step's script with bash, in a directory of its own holding a
+	 * fake CODEOWNERS, with the stub `gh` first on PATH.
+	 *
+	 * @param array{file: string, line: int, suite: string, lines: array<int, string>, script: string} $step
+	 * @param array<string, string>                                                                    $stub What the stub answers.
+	 * @return array{status: int, output: string, calls: list<list<string>>}
+	 */
+	private function run_step( array $step, string $event, array $stub, string $codeowners = "* @fake-owner\n" ): array {
+		if ( '' === trim( (string) shell_exec( 'command -v bash' ) ) ) {
+			$this->markTestSkipped( 'bash is not installed' );
+		}
+		$dir          = sys_get_temp_dir() . '/dx-notify-' . bin2hex( random_bytes( 6 ) );
+		$this->dirs[] = $dir;
+		mkdir( $dir . '/.github', 0777, true );
+		mkdir( $dir . '/bin' );
+		file_put_contents( $dir . '/.github/CODEOWNERS', $codeowners );
+		file_put_contents( $dir . '/bin/gh.php', $this->stub_source() );
+		file_put_contents( $dir . '/bin/gh', "#!/usr/bin/env bash\nexec " . escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( $dir . '/bin/gh.php' ) . " \"\$@\"\n" );
+		chmod( $dir . '/bin/gh', 0755 );
+
+		$script = strtr(
+			$step['script'],
+			[
+				'${{ github.repository }}' => 'DiluxOne/diluxone-offload-wordpress',
+				'${{ github.event_name }}' => $event,
+			]
+		);
+		$this->assertStringNotContainsString( '${{', $script, $step['file'] . ':' . $step['line'] . ' uses only the expressions this test knows' );
+		file_put_contents( $dir . '/step.sh', $script );
+
+		$env = array_merge(
+			[
+				'PATH'     => $dir . '/bin:' . (string) getenv( 'PATH' ),
+				'HOME'     => $dir,
+				'GH_TOKEN' => 'fake',
+				'RUN_URL'  => self::RUN_URL,
+				'SHA'      => self::SHA,
+				'STUB_LOG' => $dir . '/calls.log',
+			],
+			$stub
+		);
+		$proc = proc_open(
+			[ 'bash', '-e', $dir . '/step.sh' ],
+			[ 0 => [ 'pipe', 'r' ], 1 => [ 'pipe', 'w' ], 2 => [ 'redirect', 1 ] ],
+			$pipes,
+			$dir,
+			$env
+		);
+		$this->assertIsResource( $proc );
+		fclose( $pipes[0] );
+		$output = (string) stream_get_contents( $pipes[1] );
+		fclose( $pipes[1] );
+		$status = proc_close( $proc );
+
+		$calls = [];
+		if ( is_file( $dir . '/calls.log' ) ) {
+			foreach ( file( $dir . '/calls.log', FILE_IGNORE_NEW_LINES ) ?: [] as $line ) {
+				$decoded = json_decode( $line, true );
+				if ( is_array( $decoded ) ) {
+					$calls[] = array_map( 'strval', $decoded );
+				}
+			}
+		}
+		return [ 'status' => $status, 'output' => $output, 'calls' => $calls ];
+	}
+
+	/**
+	 * The stub `gh`. It records its arguments, one JSON line per call, and
+	 * answers from the environment:
+	 * - `api repos/…/commits/<sha>/pulls --jq …`: "<number> <author>" from
+	 *   STUB_PR_NUMBER and STUB_PR_AUTHOR, nothing when there is no number
+	 *   (what the step's jq filter prints from GitHub's answer);
+	 * - `issue list --jq …`: the open issues of STUB_OPEN_ISSUES (a JSON
+	 *   list of {number, title}) that GitHub's search would return; when the
+	 *   filter selects an exact title, only the issue with that title, else
+	 *   the first one found, as an unfiltered `.[0].number` would;
+	 * - `issue create`: fails with GitHub's message when STUB_CREATE_FAILS
+	 *   is set;
+	 * - anything else succeeds silently.
+	 */
+	private function stub_source(): string {
+		return <<<'PHP'
+<?php
+$args = array_slice( $argv, 1 );
+file_put_contents( (string) getenv( 'STUB_LOG' ), json_encode( $args ) . "\n", FILE_APPEND );
+$option = function ( $name ) use ( $args ) {
+	$i = array_search( $name, $args, true );
+	return false === $i ? null : ( $args[ $i + 1 ] ?? null );
+};
+$command = implode( ' ', array_slice( $args, 0, 2 ) );
+if ( 'api' === ( $args[0] ?? '' ) ) {
+	if ( preg_match( '#^repos/[^/]+/[^/]+/commits/[0-9a-f]+/pulls$#', (string) ( $args[1] ?? '' ) ) && '' !== (string) getenv( 'STUB_PR_NUMBER' ) ) {
+		echo getenv( 'STUB_PR_NUMBER' ) . ' ' . getenv( 'STUB_PR_AUTHOR' ) . "\n";
+	}
+	exit( 0 );
+}
+if ( 'issue list' === $command ) {
+	$open = json_decode( (string) getenv( 'STUB_OPEN_ISSUES' ), true ) ?: [];
+	$jq   = (string) $option( '--jq' );
+	if ( preg_match( '/select\(\.title == "([^"]*)"\)/', $jq, $m ) ) {
+		foreach ( $open as $issue ) {
+			if ( $issue['title'] === $m[1] ) {
+				echo $issue['number'] . "\n";
+				break;
+			}
+		}
+	} elseif ( $open ) {
+		echo $open[0]['number'] . "\n";
+	}
+	exit( 0 );
+}
+if ( 'issue create' === $command ) {
+	if ( '' !== (string) getenv( 'STUB_CREATE_FAILS' ) ) {
+		fwrite( STDERR, "GraphQL: Resource not accessible by integration (createIssue)\n" );
+		exit( 1 );
+	}
+	echo "https://github.com/DiluxOne/diluxone-offload-wordpress/issues/999\n";
+	exit( 0 );
+}
+exit( 0 );
+PHP;
+	}
+
+	/**
+	 * The calls of the stub that start with the given words.
+	 *
+	 * @param array{status: int, output: string, calls: list<list<string>>} $run
+	 * @param list<string>                                                  $words
+	 * @return list<list<string>>
+	 */
+	private function calls( array $run, array $words ): array {
+		return array_values(
+			array_filter(
+				$run['calls'],
+				function ( array $call ) use ( $words ): bool {
+					return array_slice( $call, 0, count( $words ) ) === $words;
+				}
+			)
+		);
+	}
+
+	/**
+	 * The value after an option in a call's arguments.
+	 *
+	 * @param list<string> $args
+	 */
+	private function option( array $args, string $name ): ?string {
+		$i = array_search( $name, $args, true );
+		return false === $i ? null : ( $args[ $i + 1 ] ?? null );
+	}
+}
