@@ -27,30 +27,35 @@ DOCKER ?= 1
 DOCKER_USER := $(shell id -u):$(shell id -g)
 DOCKER_RUN  := docker run --rm -u $(DOCKER_USER) -v $(CURDIR):/app -w /app
 
-# WP_CLI_IMAGE is pinned: a new WP-CLI changes what make-pot extracts.
 # Pin the floating tags via env override for reproducibility:
 #   make stan COMPOSER_IMAGE=composer:2.7
 COMPOSER_IMAGE ?= composer:2
-WP_CLI_IMAGE   ?= wordpress:cli-3.0.1
 PHP_IMAGE      ?= php:8.5-cli
 
-# `--network host` lets the wordpress:cli container reach the wp-env
+# WP-CLI is pinned once for the organisation, in DiluxOne/.github's
+# tools/versions.yml, which CI reads too (#154): a new WP-CLI changes what
+# make-pot extracts. `make wp-cli` installs that version's phar with its
+# scripts/tool.sh (which checks the SHA-512) under build/, which never ships,
+# and it runs in PHP_IMAGE. No WP-CLI version is typed here.
+WP_CLI_PHAR    ?= build/tools/wp-cli.phar
+
+# `--network host` lets the integration container reach the wp-env
 # MySQL on the same host. It is unsupported on Docker Desktop for
 # macOS/Windows; on those hosts override DOCKER_NET= to drop it (and
-# arrange WP-CLI / integration tests another way, e.g. via wp-env).
+# arrange the integration tests another way, e.g. via wp-env).
 DOCKER_NET ?= --network host
 
 ifeq ($(DOCKER),1)
 COMPOSER  := $(DOCKER_RUN) $(COMPOSER_IMAGE) composer
 VENDOR    := $(DOCKER_RUN) $(COMPOSER_IMAGE)
 PSALM_CMD := $(DOCKER_RUN) $(PHP_IMAGE) ./vendor/bin/psalm
-WP_CLI    := $(DOCKER_RUN) $(DOCKER_NET) $(WP_CLI_IMAGE)
+WP_CLI    := $(DOCKER_RUN) -e HOME=/tmp $(PHP_IMAGE) php -d memory_limit=1G $(WP_CLI_PHAR)
 INTEG     := $(DOCKER_RUN) $(DOCKER_NET) $(COMPOSER_IMAGE)
 else
 COMPOSER  := composer
 VENDOR    :=
 PSALM_CMD := ./vendor/bin/psalm
-WP_CLI    := wp
+WP_CLI    := php -d memory_limit=1G $(WP_CLI_PHAR)
 INTEG     :=
 endif
 
@@ -95,8 +100,12 @@ stan: ## PHPStan level 8 (no baseline).
 psalm: ## Psalm taint analysis (XSS / SQLi / RCE).
 	$(PSALM_CMD) --taint-analysis --no-cache --no-progress
 
+.PHONY: wp-cli
+wp-cli: dx-central ## Install the WP-CLI DiluxOne/.github pins (tools/versions.yml) into build/tools.
+	bash "$(REVIEW_CENTRAL)/scripts/tool.sh" wp-cli "$(WP_CLI_PHAR)"
+
 .PHONY: i18n
-i18n: ## Regenerate languages/diluxone-offload.pot via WP-CLI.
+i18n: wp-cli ## Regenerate languages/diluxone-offload.pot via WP-CLI.
 	$(WP_CLI) i18n make-pot . languages/diluxone-offload.pot \
 	    --slug=diluxone-offload \
 	    --domain=diluxone-offload \
@@ -105,7 +114,7 @@ i18n: ## Regenerate languages/diluxone-offload.pot via WP-CLI.
 # Same rule as CI's i18n job: any warning from make-pot (a string with two
 # translator comments, a missing comment, a dynamic domain) fails.
 .PHONY: i18n-check
-i18n-check: ## Extract the strings as CI does; any make-pot warning fails.
+i18n-check: wp-cli ## Extract the strings as CI does; any make-pot warning fails.
 	@mkdir -p build
 	@out=$$($(WP_CLI) i18n make-pot . build/i18n-check.pot \
 	    --slug=diluxone-offload \
