@@ -4,6 +4,8 @@ namespace Tests\Unit\CloudStorage;
 use PHPUnit\Framework\TestCase;
 use DiluxOneOffload\ConfigManager;
 use DiluxOneOffload\Crypto;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Crypto on a host that cannot do it: no AES-256-GCM, no source of random
@@ -21,6 +23,8 @@ use DiluxOneOffload\Crypto;
  * @runTestsInSeparateProcesses
  * @preserveGlobalState disabled
  */
+#[PreserveGlobalState(false)]
+#[RunTestsInSeparateProcesses]
 class CryptoFailureTest extends TestCase {
 
 	private string $sink = '';

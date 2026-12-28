@@ -9,6 +9,7 @@ use DiluxOneOffload\ConfigManager;
 use DiluxOneOffload\Enums\PluginState;
 use DiluxOneOffload\DiluxOneOffloadDB as DB;
 use WPAjaxDieContinueException;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Integration tests for the Admin class: hooks, screen and tab routing, the
@@ -235,6 +236,7 @@ class AdminRenderTest extends IntegrationTestCase {
     }
 
     /** @dataProvider legacyRedirects */
+    #[DataProvider('legacyRedirects')]
     public function test_an_old_tab_url_on_the_top_level_page_redirects_to_its_screen(array $get, string $expect): void {
         $_GET = $get;
         add_filter('wp_redirect', [$this, 'captureRedirect']);
@@ -250,7 +252,7 @@ class AdminRenderTest extends IntegrationTestCase {
     }
 
     /** @return array<string, array{array<string, string>, string}> */
-    public function legacyRedirects(): array {
+    public static function legacyRedirects(): array {
         return [
             'cloud-provider' => [['page' => 'diluxone-offload', 'tab' => 'cloud-provider'], 'page=diluxone-offload-provider&tab=connection'],
             'sync alias'     => [['page' => 'diluxone-offload', 'tab' => 'sync'], 'page=diluxone-offload-sync&tab=sync'],
@@ -390,6 +392,7 @@ class AdminRenderTest extends IntegrationTestCase {
     }
 
     /** @dataProvider healthErrors */
+    #[DataProvider('healthErrors')]
     public function test_health_banner_for_each_error_code(string $code, string $expect): void {
         $this->configure(PluginState::SYNCED);
         $this->useFakeClient();
@@ -400,7 +403,7 @@ class AdminRenderTest extends IntegrationTestCase {
     }
 
     /** @return array<string, array{string,string}> */
-    public function healthErrors(): array {
+    public static function healthErrors(): array {
         return [
             'decrypt' => ['decrypt_failed', 'credential'],
             '401'     => ['401', 'permission'],
@@ -413,6 +416,7 @@ class AdminRenderTest extends IntegrationTestCase {
     }
 
     /** @dataProvider lastSuccessAges */
+    #[DataProvider('lastSuccessAges')]
     public function test_health_banner_says_when_the_cloud_last_answered(int $age, string $expect): void {
         $this->configure(PluginState::OFFLOADING_ACTIVE);
         $this->useFakeClient();
@@ -427,7 +431,7 @@ class AdminRenderTest extends IntegrationTestCase {
     }
 
     /** @return array<string, array{int,string}> */
-    public function lastSuccessAges(): array {
+    public static function lastSuccessAges(): array {
         return [
             'just now' => [60, ''],
             'minutes'  => [600, '10 minutes ago'],
@@ -634,6 +638,7 @@ class AdminRenderTest extends IntegrationTestCase {
      *
      * @dataProvider checkedAtAges
      */
+    #[DataProvider('checkedAtAges')]
     public function test_overview_renders_the_cached_stats_and_their_age(int $age, string $expect): void {
         $this->configure(PluginState::SYNCED);
         $this->useFakeClient();
@@ -652,7 +657,7 @@ class AdminRenderTest extends IntegrationTestCase {
     }
 
     /** @return array<string, array{int,string}> */
-    public function checkedAtAges(): array {
+    public static function checkedAtAges(): array {
         return [
             'just now' => [10, 'just now'],
             'minutes'  => [600, '10 minutes ago'],
@@ -674,6 +679,7 @@ class AdminRenderTest extends IntegrationTestCase {
     }
 
     /** @dataProvider pausedStates */
+    #[DataProvider('pausedStates')]
     public function test_status_tab_explains_a_paused_plugin(string $state, string $expect): void {
         $this->configure($state);
         $this->useFakeClient();
@@ -684,7 +690,7 @@ class AdminRenderTest extends IntegrationTestCase {
     }
 
     /** @return array<string, array{string,string}> */
-    public function pausedStates(): array {
+    public static function pausedStates(): array {
         return [
             'synced'     => [PluginState::SYNCED, 'Paused (permission denied)'],
             'offloading' => [PluginState::OFFLOADING_ACTIVE, 'New uploads are refused until the connection recovers'],

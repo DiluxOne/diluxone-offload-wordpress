@@ -5,6 +5,7 @@ use PHPUnit\Framework\TestCase;
 use DiluxOneOffload\ConfigManager;
 use DiluxOneOffload\Crypto;
 use DiluxOneOffload\Enums\PluginState;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * What ConfigManager writes to wp_options and reads back: credentials
@@ -124,7 +125,7 @@ class ConfigManagerPersistenceTest extends TestCase {
 	}
 
 	/** @return array<string, array{string, string}> */
-	public function newConnections(): array {
+	public static function newConnections(): array {
 		return array(
 			'another account'   => array( 'acct2', 'media' ),
 			'another container' => array( 'acct1', 'photos' ),
@@ -132,6 +133,7 @@ class ConfigManagerPersistenceTest extends TestCase {
 	}
 
 	/** @dataProvider newConnections */
+	#[DataProvider('newConnections')]
 	public function test_another_account_or_container_is_a_new_connection( string $account, string $container ): void {
 		ConfigManager::save_provider_config( self::azure() );
 		$GLOBALS['_test_wp_options'][ ConfigManager::TIMESTAMPS_OPTION ]['connected_at'] = 1000;

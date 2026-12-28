@@ -5,6 +5,7 @@ use PHPUnit\Framework\TestCase;
 use DiluxOneOffload\ValidationHelper;
 use DiluxOneOffload\ConfigManager;
 use DiluxOneOffload\Enums\PluginState;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Unit tests for ValidationHelper, the gate every sync action passes twice
@@ -112,7 +113,7 @@ class ValidationHelperTest extends TestCase {
 	}
 
 	/** @return array<string, array{string}> */
-	public function finishedStatuses(): array {
+	public static function finishedStatuses(): array {
 		return array(
 			'completed'             => array( 'completed' ),
 			'completed with errors' => array( 'completed_with_errors' ),
@@ -121,6 +122,7 @@ class ValidationHelperTest extends TestCase {
 	}
 
 	/** @dataProvider finishedStatuses */
+	#[DataProvider('finishedStatuses')]
 	public function test_a_finished_sync_never_blocks_another_tab_and_is_left_in_place( string $status ): void {
 		$this->state( PluginState::SYNCED );
 		$meta = array( 'sync_session_id' => 'tab-a', 'status' => $status, 'last_heartbeat' => 1 );
@@ -173,7 +175,7 @@ class ValidationHelperTest extends TestCase {
 	// ── Plugin state ────────────────────────────────────────
 
 	/** @return array<string, array{string}> */
-	public function startOperations(): array {
+	public static function startOperations(): array {
 		return array(
 			'start'        => array( 'start_sync' ),
 			'retry failed' => array( 'retry_failed' ),
@@ -181,6 +183,7 @@ class ValidationHelperTest extends TestCase {
 	}
 
 	/** @dataProvider startOperations */
+	#[DataProvider('startOperations')]
 	public function test_a_sync_cannot_start_while_the_state_is_syncing( string $operation ): void {
 		$this->state( PluginState::SYNCING );
 

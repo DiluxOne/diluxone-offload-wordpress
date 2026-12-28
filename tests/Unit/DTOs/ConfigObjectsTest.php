@@ -7,6 +7,7 @@ use DiluxOneOffload\DTOs\ProviderConfig;
 use DiluxOneOffload\DTOs\PluginConfig;
 use DiluxOneOffload\DTOs\AzureConfig;
 use DiluxOneOffload\DTOs\FileInfo;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Unit tests for the configuration value objects.
@@ -184,7 +185,7 @@ class ConfigObjectsTest extends TestCase {
 	}
 
 	/** @return array<string,array{0:array<string,string>,1:string}> */
-	public function s3_refusals(): array {
+	public static function s3_refusals(): array {
 		return array(
 			'unknown service'   => array( array( 's3_preset' => 'dropbox' ), 'Service is required' ),
 			'no bucket'         => array( array( 's3_bucket' => '' ), 'Bucket is required' ),
@@ -204,6 +205,7 @@ class ConfigObjectsTest extends TestCase {
 	 * @dataProvider s3_refusals
 	 * @param array<string,string> $over
 	 */
+	#[DataProvider('s3_refusals')]
 	public function test_an_s3_form_is_refused_with_the_field_named_and_no_value( array $over, string $message ): void {
 		try {
 			ProviderConfig::fromPost( self::s3_post( $over ) );
@@ -459,7 +461,7 @@ class ConfigObjectsTest extends TestCase {
 	}
 
 	/** @return array<string, array{string}> */
-	public function badStorageAccounts(): array {
+	public static function badStorageAccounts(): array {
 		return array(
 			'upper case'   => array( 'MyAccount' ),
 			'too short'    => array( 'ab' ),
@@ -469,6 +471,7 @@ class ConfigObjectsTest extends TestCase {
 	}
 
 	/** @dataProvider badStorageAccounts */
+	#[DataProvider('badStorageAccounts')]
 	public function test_an_azure_account_name_azure_would_refuse_is_rejected( string $account ): void {
 		$this->expectException( \InvalidArgumentException::class );
 		$this->expectExceptionMessage( 'Storage Account Name must be 3-24 lowercase letters and numbers only' );

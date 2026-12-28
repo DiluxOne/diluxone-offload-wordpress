@@ -6,6 +6,9 @@ use DiluxOneOffload\ConfigManager;
 use DiluxOneOffload\Enums\PluginState;
 use DiluxOneOffload\Plugin;
 use Tests\Unit\Support\AjaxAnswer;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * The two DEV MODE endpoints on a site that never defined
@@ -23,6 +26,8 @@ use Tests\Unit\Support\AjaxAnswer;
  * @runTestsInSeparateProcesses
  * @preserveGlobalState disabled
  */
+#[PreserveGlobalState(false)]
+#[RunTestsInSeparateProcesses]
 class DevModeOffTest extends TestCase {
 
 	protected function setUp(): void {
@@ -33,7 +38,7 @@ class DevModeOffTest extends TestCase {
 	}
 
 	/** @return array<string, array{string, string}> */
-	public function endpoints(): array {
+	public static function endpoints(): array {
 		return array(
 			'enable without a sync'     => array( 'ajax_dev_enable_without_sync', PluginState::CONFIGURED ),
 			'disconnect without a sync' => array( 'ajax_dev_disconnect_without_sync', PluginState::OFFLOADING_ACTIVE ),
@@ -41,6 +46,7 @@ class DevModeOffTest extends TestCase {
 	}
 
 	/** @dataProvider endpoints */
+	#[DataProvider('endpoints')]
 	public function test_a_dev_endpoint_refuses_when_dev_mode_is_off( string $method, string $state ): void {
 		$this->assertFalse( defined( 'DILUXONE_OFFLOAD_DEV_MODE' ), 'precondition: a production site' );
 		$GLOBALS['_test_wp_options'][ ConfigManager::STATE_OPTION ] = $state;

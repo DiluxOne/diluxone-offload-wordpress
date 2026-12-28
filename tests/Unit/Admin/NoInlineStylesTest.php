@@ -2,6 +2,7 @@
 namespace Tests\Unit\Admin;
 
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * The admin screens are styled by WordPress' own classes and the plugin's
@@ -27,6 +28,7 @@ class NoInlineStylesTest extends TestCase {
 	}
 
 	/** @dataProvider files */
+	#[DataProvider('files')]
 	public function test_no_inline_style_but_data( string $file ): void {
 		$source = (string) file_get_contents( $file );
 		$this->addToAssertionCount( 1 );

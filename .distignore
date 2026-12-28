@@ -63,6 +63,7 @@ phpunit-integration.xml
 phpunit-integration.xml.dist
 tests
 .phpunit.cache
+.phpunit.result.cache
 coverage
 coverage.xml
 clover.xml

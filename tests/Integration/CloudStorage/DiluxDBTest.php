@@ -10,7 +10,7 @@ use DiluxOneOffload\DiluxOneOffloadDB;
  * Exercises CRUD against the wp_diluxone_offload_files custom table on a real
  * MySQL database (provided by wp-env's tests environment).
  */
-class DiluxOneOffloadDBTest extends IntegrationTestCase {
+class DiluxDBTest extends IntegrationTestCase {
 
     public function test_create_files_table_creates_table_with_expected_structure(): void {
         $this->assertTrue(DiluxOneOffloadDB::table_exists());

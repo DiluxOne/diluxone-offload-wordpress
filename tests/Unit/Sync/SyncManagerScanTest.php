@@ -2,6 +2,7 @@
 namespace Tests\Unit\Sync;
 
 use DiluxOneOffload\ConfigManager;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * What the initial sync takes from uploads/ and what it leaves out, with
@@ -24,7 +25,7 @@ class SyncManagerScanTest extends SyncTestCase {
 	}
 
 	/** @return array<string, array{int, int}> */
-	public function batchSizes(): array {
+	public static function batchSizes(): array {
 		return array(
 			'3 slots: the floor of 25' => array( 3, 25 ),
 			'10 slots: five each'      => array( 10, 50 ),
@@ -33,6 +34,7 @@ class SyncManagerScanTest extends SyncTestCase {
 	}
 
 	/** @dataProvider batchSizes */
+	#[DataProvider('batchSizes')]
 	public function test_the_batch_size_follows_the_concurrency( int $level, int $batch ): void {
 		$m = $this->manager();
 		$m->set_parallel_uploads( $level );
@@ -41,7 +43,7 @@ class SyncManagerScanTest extends SyncTestCase {
 	}
 
 	/** @return array<string, array{mixed}> */
-	public function invalidLevels(): array {
+	public static function invalidLevels(): array {
 		return array( 'two' => array( 2 ), 'forty-one' => array( 41 ), 'text' => array( 'fast' ) );
 	}
 
@@ -49,6 +51,7 @@ class SyncManagerScanTest extends SyncTestCase {
 	 * @dataProvider invalidLevels
 	 * @param mixed $level
 	 */
+	#[DataProvider('invalidLevels')]
 	public function test_a_concurrency_out_of_range_is_ignored( $level ): void {
 		$m = $this->manager();
 		$m->set_parallel_uploads( $level );
@@ -65,7 +68,7 @@ class SyncManagerScanTest extends SyncTestCase {
 	}
 
 	/** @return array<string, array{string, string}> */
-	public function scratchFolders(): array {
+	public static function scratchFolders(): array {
 		return array(
 			'cache' => array( '/up/cache/a.jpg', 'Cache directories' ),
 			'temp'  => array( '/up/temp/a.jpg', 'Temporary directories' ),
@@ -74,6 +77,7 @@ class SyncManagerScanTest extends SyncTestCase {
 	}
 
 	/** @dataProvider scratchFolders */
+	#[DataProvider('scratchFolders')]
 	public function test_cache_and_temp_folders_are_never_synced( string $path, string $reason ): void {
 		$this->assertSame( $reason, $this->verdict( $path, 10 ) );
 	}
@@ -282,7 +286,7 @@ class SyncManagerScanTest extends SyncTestCase {
 	// ── is_restorable_file ──────────────────────────────────
 
 	/** @return array<string, array{string, bool}> */
-	public function restorable(): array {
+	public static function restorable(): array {
 		return array(
 			'an image'                => array( '/2026/09/photo.jpg', true ),
 			'a pdf'                   => array( '/doc.pdf', true ),
@@ -306,6 +310,7 @@ class SyncManagerScanTest extends SyncTestCase {
 	}
 
 	/** @dataProvider restorable */
+	#[DataProvider('restorable')]
 	public function test_which_names_the_reverse_sync_writes_back( string $path, bool $expected ): void {
 		$m = new \ReflectionMethod( \DiluxOneOffload\SyncManager::class, 'is_restorable_file' );
 		if ( PHP_VERSION_ID < 80100 ) {

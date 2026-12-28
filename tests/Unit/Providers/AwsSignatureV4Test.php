@@ -3,6 +3,7 @@ namespace Tests\Unit\Providers;
 
 use PHPUnit\Framework\TestCase;
 use DiluxOneOffload\Providers\AwsSignatureV4;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Unit tests for the SigV4 signer, against published vectors only.
@@ -28,7 +29,7 @@ class AwsSignatureV4Test extends TestCase {
 	}
 
 	/** @return array<string,array{0:string,1:string,2:array<string,string>}> */
-	public function s3_examples(): array {
+	public static function s3_examples(): array {
 		return array(
 			'GET object with a range' => array( 'https://examplebucket.s3.amazonaws.com/test.txt', 'f0e8bdb87c964420e857bd35b5d6ed310bd44f0170aba48dd91039c6036bdb41', array( 'Range' => 'bytes=0-9' ) ),
 			'GET bucket lifecycle'    => array( 'https://examplebucket.s3.amazonaws.com/?lifecycle', 'fea454ca298b7da1c68078a5d1bdbfbbe0d65c699e0f91ac7a200a0136783543', array() ),
@@ -40,6 +41,7 @@ class AwsSignatureV4Test extends TestCase {
 	 * @dataProvider s3_examples
 	 * @param array<string,string> $headers
 	 */
+	#[DataProvider('s3_examples')]
 	public function test_the_s3_documentation_examples( string $url, string $signature, array $headers ): void {
 		$signed = $this->s3()->sign( 'GET', $url, $headers, AwsSignatureV4::EMPTY_PAYLOAD, self::S3_TIME );
 
@@ -50,7 +52,7 @@ class AwsSignatureV4Test extends TestCase {
 	}
 
 	/** @return array<string,array{0:string,1:string,2:array<string,string>,3:string}> */
-	public function suite_vectors(): array {
+	public static function suite_vectors(): array {
 		return array(
 			'get-vanilla-empty-query-key'     => array( 'GET', 'https://example.amazonaws.com/?Param1=value1', array(), AwsSignatureV4::EMPTY_PAYLOAD ),
 			'get-utf8'                        => array( 'GET', 'https://example.amazonaws.com/%E1%88%B4', array(), AwsSignatureV4::EMPTY_PAYLOAD ),
@@ -72,6 +74,7 @@ class AwsSignatureV4Test extends TestCase {
 	 * @dataProvider suite_vectors
 	 * @param array<string,string> $headers
 	 */
+	#[DataProvider('suite_vectors')]
 	public function test_the_signature_v4_test_suite( string $method, string $url, array $headers, string $payload_hash ): void {
 		$name    = (string) $this->dataName();
 		$fixture = static function ( string $ext ) use ( $name ): string {
@@ -131,7 +134,7 @@ class AwsSignatureV4Test extends TestCase {
 	}
 
 	/** @return array<string,array{0:string,1:string}> */
-	public function hosts(): array {
+	public static function hosts(): array {
 		return array(
 			'https default port' => array( 'https://s3.example.com:443/b', 's3.example.com' ),
 			'http default port'  => array( 'http://minio/b', 'minio' ),
@@ -141,6 +144,7 @@ class AwsSignatureV4Test extends TestCase {
 	}
 
 	/** @dataProvider hosts */
+	#[DataProvider('hosts')]
 	public function test_the_host_header_carries_a_non_default_port( string $url, string $host ): void {
 		$this->assertSame( $host, AwsSignatureV4::host( $url ) );
 	}
