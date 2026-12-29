@@ -4,6 +4,7 @@ namespace Tests\Unit\Providers;
 use PHPUnit\Framework\TestCase;
 use DiluxOneOffload\DTOs\ChunkedUpload;
 use DiluxOneOffload\Providers\S3CompatibleProvider;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * The S3-compatible provider's failure paths the main suite does not reach.
@@ -129,7 +130,7 @@ class S3CompatibleProviderFailurePathsTest extends TestCase {
 	}
 
 	/** @return array<string, array{string,string}> */
-	public function errorMessages(): array {
+	public static function errorMessages(): array {
 		return array(
 			'status'        => array( 'HTTP 403: the keys cannot write to this bucket on a listing page', '403' ),
 			'timeout'       => array( 'Listing failed: Operation timed out after 60000 milliseconds', 'timeout' ),
@@ -139,6 +140,7 @@ class S3CompatibleProviderFailurePathsTest extends TestCase {
 	}
 
 	/** @dataProvider errorMessages */
+	#[DataProvider('errorMessages')]
 	public function test_a_failure_message_is_classified_by_its_status_or_kind( string $message, string $code ): void {
 		$this->assertSame( $code, self::method( 'extract_error_code' )->invoke( $this->provider, $message ) );
 	}

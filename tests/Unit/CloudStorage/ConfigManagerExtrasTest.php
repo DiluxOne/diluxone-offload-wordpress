@@ -5,6 +5,7 @@ use PHPUnit\Framework\TestCase;
 use DiluxOneOffload\ConfigManager;
 use DiluxOneOffload\Enums\PluginState;
 use DiluxOneOffload\Enums\SyncStatus;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * ConfigManager's connection-health probe and small accessors, and the two
@@ -209,6 +210,7 @@ class ConfigManagerExtrasTest extends TestCase {
 	/**
 	 * @dataProvider messages
 	 */
+	#[DataProvider('messages')]
 	public function test_the_error_code_is_read_from_the_message( string $message, string $expected ): void {
 		$this->assertSame( $expected, ConfigManager::error_code_from_message( $message ) );
 	}

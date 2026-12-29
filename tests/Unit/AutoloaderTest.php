@@ -2,6 +2,7 @@
 namespace Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Every class, trait and interface in includes/ is found by the plugin's own
@@ -44,6 +45,7 @@ class AutoloaderTest extends TestCase {
 	}
 
 	/** @dataProvider declarations */
+	#[DataProvider('declarations')]
 	public function test_the_autoloader_maps_it_to_its_own_file( string $name, string $file ): void {
 		$key = substr( $name, strlen( 'DiluxOneOffload\\' ) );
 		$map = self::map();

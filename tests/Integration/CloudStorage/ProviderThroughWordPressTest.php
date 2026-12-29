@@ -7,6 +7,7 @@ use DiluxOneOffload\ConfigManager;
 use DiluxOneOffload\CloudStreamWrapper;
 use DiluxOneOffload\DiluxOneOffloadDB;
 use DiluxOneOffload\Enums\PluginState;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * The two real providers, Azure and S3, built from the saved configuration
@@ -44,7 +45,7 @@ class ProviderThroughWordPressTest extends IntegrationTestCase {
     }
 
     /** @return array<string, array{string}> */
-    public function providers(): array {
+    public static function providers(): array {
         return ['azure' => ['azure'], 's3' => ['s3']];
     }
 
@@ -157,6 +158,7 @@ class ProviderThroughWordPressTest extends IntegrationTestCase {
     // ── The wrapper on a real provider ─────────────────────
 
     /** @dataProvider providers */
+    #[DataProvider('providers')]
     public function test_a_write_and_a_read_go_through_the_provider(string $provider): void {
         $this->connect($provider);
         $path = $this->cloud('2026/10/hello.txt');
@@ -176,6 +178,7 @@ class ProviderThroughWordPressTest extends IntegrationTestCase {
     }
 
     /** @dataProvider providers */
+    #[DataProvider('providers')]
     public function test_existence_is_asked_with_a_head_request(string $provider): void {
         $this->connect($provider);
         $this->store['uploads/2026/10/here.jpg'] = 'jpg';
@@ -185,12 +188,14 @@ class ProviderThroughWordPressTest extends IntegrationTestCase {
     }
 
     /** @dataProvider providers */
+    #[DataProvider('providers')]
     public function test_a_missing_object_cannot_be_opened_for_reading(string $provider): void {
         $this->connect($provider);
         $this->assertFalse(@fopen($this->cloud('2026/10/nothing.txt'), 'r'));
     }
 
     /** @dataProvider providers */
+    #[DataProvider('providers')]
     public function test_unlink_and_rename_reach_the_service_and_the_table(string $provider): void {
         $this->connect($provider);
         file_put_contents($this->cloud('2026/10/tmp.css'), 'css');
@@ -207,6 +212,7 @@ class ProviderThroughWordPressTest extends IntegrationTestCase {
     }
 
     /** @dataProvider providers */
+    #[DataProvider('providers')]
     public function test_a_refused_upload_fails_the_wordpress_upload_and_records_the_status(string $provider): void {
         require_once ABSPATH . 'wp-admin/includes/file.php';
         $this->connect($provider);
@@ -231,6 +237,7 @@ class ProviderThroughWordPressTest extends IntegrationTestCase {
     // ── Stats, through the transient ───────────────────────
 
     /** @dataProvider providers */
+    #[DataProvider('providers')]
     public function test_stats_are_computed_from_the_sites_own_listing_and_cached(string $provider): void {
         $this->connect($provider);
         $this->store = [
@@ -259,6 +266,7 @@ class ProviderThroughWordPressTest extends IntegrationTestCase {
     }
 
     /** @dataProvider providers */
+    #[DataProvider('providers')]
     public function test_a_refused_listing_drops_the_cached_stats_and_records_the_failure(string $provider): void {
         $this->connect($provider);
         set_transient(ConfigManager::STATS_TRANSIENTS[$provider], ['fileCount' => 99], 300);

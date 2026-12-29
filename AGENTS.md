@@ -237,23 +237,25 @@ paid review and a round of waiting.
    suite, and `build/pre-pr` for the integration suite, apart from
    `make env`'s), which it removes at the end whether a step passed or
    failed, so the next run starts from the same state; every PHP step runs
-   in a container. It has two parts: this Makefile's (`pre-pr-own`) first,
-   then the organisation's (`dx.mk`, kept in step by DiluxOne/.github; the
-   steps the first part runs itself are named in `pre-pr-own:` of
-   `.github/review-policy.yml`). One after the other, stopping at the first
-   failure, it runs what the pull request and the merge queue run: PHPCS,
-   PHPStan level 8, Psalm taint, the design system's stylelint on the CSS
-   the branch changes, the translations in the form that merges (and
-   compiled), the string extraction CI fails on any warning of
-   (`make i18n-check`), the unit tests on the tools' PHP and on PHP 7.4,
-   the minimum, `php -l` on every supported PHP, `readme.txt` and the
-   version markers (with `gh`), the docs check (`make docs-check`: links
-   resolve, no retired product name), wordpress.org's Plugin Check in strict
-   mode (a warning fails), the kind's review rules (`make review-rules`:
-   every suppression listed with its reason in
-   `.github/review-suppressions.yml`), and the integration suite on a
-   network and the end-to-end suite. It takes about half an hour. Any step
-   can run alone (`make help` lists them).
+   in a container, and WP-CLI at the version DiluxOne/.github pins once
+   in its `tools/versions.yml`, which CI reads too, so the string
+   extraction finds here what it finds there. It has two parts: this
+   Makefile's (`pre-pr-own`) first, then the organisation's (`dx.mk`,
+   kept in step by DiluxOne/.github; the steps the first part runs itself
+   are named in `pre-pr-own:` of `.github/review-policy.yml`). One after
+   the other, stopping at the first failure, it runs what the pull
+   request and the merge queue run: PHPCS, PHPStan level 8, Psalm taint,
+   the design system's stylelint on the CSS the branch changes, the
+   translations in the form that merges (and compiled), the string
+   extraction CI fails on any warning of (`make i18n-check`), the unit
+   tests on the tools' PHP and on PHP 7.4, the minimum, `php -l` on every
+   supported PHP, `readme.txt` and the version markers (with `gh`), the
+   docs check (`make docs-check`: links resolve, no retired product
+   name), wordpress.org's Plugin Check in strict mode (a warning fails),
+   the kind's review rules (`make review-rules`: every suppression listed
+   with its reason in `.github/review-suppressions.yml`), and the
+   integration suite on a network and the end-to-end suite. It takes about
+   half an hour. Any step can run alone (`make help` lists them).
    `dx check` then runs the local review (`make review-local`): the same
    conventions, accepted-issue gate, risk floor and Claude review the pull
    request will get, from the organisation's shared scripts

@@ -45,7 +45,7 @@ When `make env` finishes, open <http://localhost:8888>. Log in with `admin` / `p
 | `make i18n-check` | The same extraction into `build/`; any make-pot warning fails, as in CI. |
 | `make test` | Run the unit-test suite (the default test target — fast, no WordPress runtime needed). |
 | `make test-integration` | Run the integration-test suite against `wp-env` (must be `make env` first). |
-| `make check` | The fast gates: lint + stan + psalm + unit tests. CI also runs integration, E2E, i18n, Plugin Check and the real-storage suite, once per change: a pull request runs them when it changes code, the push to `main` skips them when its tree is the one the pull request tested, and a weekly run (or *Run workflow*) runs everything. |
+| `make check` | The fast gates: lint + stan + psalm + unit tests. CI also runs integration, E2E, i18n, Plugin Check and the real-storage suite, once per change: a pull request runs them when it changes code, the push to `main` skips them when its tree is the one the pull request tested, and a daily run (or *Run workflow*) runs everything. |
 | `make test-e2e` | Playwright end-to-end suite against `wp-env` (fake cloud client). |
 | `make test-real` | The real-storage suite against a real Azure account (see `CONTRIBUTING.md`); `REAL_PROVIDER=s3` runs it against S3-compatible storage instead. |
 | `make s3-up` / `make s3-down` | Start or remove the local S3-compatible server the S3 suite runs against: RustFS (MinIO no longer publishes images) on wp-env's network, reachable as `http://s3local:9000` from WordPress and from this machine. The first run adds `127.0.0.1 s3local` to `/etc/hosts` (with `sudo`). The `S3_E2E_*` variables point the suite at another service (`S3_E2E_PRESET`, `S3_E2E_ENDPOINT`, `S3_E2E_REGION`, `S3_E2E_ACCESS_KEY_ID`, `S3_E2E_SECRET_ACCESS_KEY`, `S3_E2E_PUBLIC_URL`, and `S3_E2E_BUCKET` for a fixed, already public bucket the suite empties before each journey instead of creating its own). |
@@ -121,10 +121,10 @@ The Makefile uses these images by default:
 | Variable | Default | Where it's used |
 | --- | --- | --- |
 | `COMPOSER_IMAGE` | `composer:2` | `make install`, `make lint`, `make stan`, `make test*` |
-| `WP_CLI_IMAGE` | `wordpress:cli-3.0.1` | `make i18n`, `make i18n-check` |
-| `PHP_IMAGE` | `php:8.5-cli` | `make psalm` and `make review-rules`, on the PHP the tools run on |
-| `DOCKER_NET` | `--network host` | `make i18n`, `make test-integration` |
+| `PHP_IMAGE` | `php:8.5-cli` | `make psalm`, `make review-rules`, and WP-CLI for `make i18n` and `make i18n-check`, on the PHP the tools run on |
+| `WP_CLI_PHAR` | `build/tools/wp-cli.phar` | Where `make wp-cli` installs WP-CLI for `make i18n` and `make i18n-check` |
+| `DOCKER_NET` | `--network host` | `make test-integration` |
 
-`WP_CLI_IMAGE` is pinned to an explicit WP-CLI version: a new WP-CLI can change what `make-pot` extracts and warns about (3.x no longer finds a translators comment written before a ternary's `?` or `:`), so moving it is a pull request of its own. The other defaults stay floating because pinning to a digest in-repo would force a Makefile change every time the upstream image moves. Override any of them for byte-for-byte reproducibility, e.g. `make stan COMPOSER_IMAGE=composer:2.7.7`.
+WP-CLI is not an image of this repository: its version is pinned once for the organisation, in `tools/versions.yml` of [DiluxOne/.github](https://github.com/DiluxOne/.github), which CI reads too, so `make i18n-check` runs the WP-CLI CI runs (a new WP-CLI can change what `make-pot` extracts and warns about: 3.x no longer finds a translators comment written before a ternary's `?` or `:`). `make wp-cli`, which `make i18n` and `make i18n-check` run first, installs that version's phar with DiluxOne/.github's `scripts/tool.sh`, which checks its SHA-512, into `build/tools/`, which never ships, and the phar runs in `PHP_IMAGE` (with `DOCKER=0`, on the host's `php`). A new WP-CLI is a pull request to DiluxOne/.github's `tools/versions.yml`; no WP-CLI version is typed here. The other defaults stay floating because pinning to a digest in-repo would force a Makefile change every time the upstream image moves. Override any of them for byte-for-byte reproducibility, e.g. `make stan COMPOSER_IMAGE=composer:2.7.7`.
 
-`--network host` is **not** supported on Docker Desktop for macOS or Windows. If you're on those platforms, set `DOCKER_NET=` (empty) and arrange WP-CLI / integration test connectivity another way (e.g. by running them inside the `wp-env` container).
+`--network host` is **not** supported on Docker Desktop for macOS or Windows. If you're on those platforms, set `DOCKER_NET=` (empty) and arrange the integration tests' connectivity another way (e.g. by running them inside the `wp-env` container).

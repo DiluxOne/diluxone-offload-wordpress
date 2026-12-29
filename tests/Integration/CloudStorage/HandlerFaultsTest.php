@@ -8,6 +8,8 @@ use DiluxOneOffload\ConfigManager;
 use DiluxOneOffload\DiluxOneOffloadDB;
 use DiluxOneOffload\Enums\PluginState;
 use WPAjaxDieContinueException;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * The AJAX handlers when what is under them fails: the database refuses a
@@ -127,7 +129,7 @@ class HandlerFaultsTest extends IntegrationTestCase {
     // ── Admin handlers ──────────────────────────────────────
 
     /** @return array<string, array{array<string, string>, string}> */
-    public function throwingTransports(): array {
+    public static function throwingTransports(): array {
         return [
             // Azure's probe catches it and answers a failed test.
             'azure' => [['provider' => 'azure', 'account_name' => 'acct', 'account_key' => 'a2V5', 'container_name' => 'media'], 'transport exploded'],
@@ -149,6 +151,7 @@ class HandlerFaultsTest extends IntegrationTestCase {
      * @dataProvider throwingTransports
      * @param array<string, string> $post
      */
+    #[DataProvider('throwingTransports')]
     public function test_a_connection_test_whose_transport_throws_is_a_failed_test(array $post, string $expect): void {
         $this->hook('pre_http_request', static function () {
             throw new \RuntimeException('transport exploded');
@@ -322,6 +325,7 @@ class HandlerFaultsTest extends IntegrationTestCase {
     /**
      * @group slow
      */
+    #[Group('slow')]
     public function test_a_delete_pass_that_runs_out_of_time_reports_processing_with_what_is_left(): void {
         $this->configure(PluginState::OFFLOADING_ACTIVE);
         global $wpdb;

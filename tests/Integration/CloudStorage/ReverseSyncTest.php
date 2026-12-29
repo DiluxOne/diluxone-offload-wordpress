@@ -11,6 +11,7 @@ use DiluxOneOffload\CloudStreamWrapper;
 use DiluxOneOffload\DiluxOneOffloadDB as DB;
 use DiluxOneOffload\Enums\PluginState;
 use WPAjaxDieContinueException;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Integration tests for the way back: reverse sync (download everything from
@@ -447,6 +448,7 @@ class ReverseSyncTest extends IntegrationTestCase {
     }
 
     /** @dataProvider executableNames */
+    #[DataProvider('executableNames')]
     public function test_a_script_or_control_file_in_the_cloud_is_never_restored(string $name): void {
         $this->client->blobs['uploads/2026/09/' . $name] = '<?php echo 1;';
         $this->local('2026/09/' . $name);
@@ -462,7 +464,7 @@ class ReverseSyncTest extends IntegrationTestCase {
     }
 
     /** @return array<string, array{string}> */
-    public function executableNames(): array {
+    public static function executableNames(): array {
         return [
             'php'              => ['shell.php'],
             'double extension' => ['shell.php.jpg'],

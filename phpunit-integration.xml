@@ -1,14 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <phpunit
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-    xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/9.6/phpunit.xsd"
+    xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/13.5/phpunit.xsd"
     bootstrap="tests/bootstrap-integration.php"
     colors="true"
-    convertErrorsToExceptions="true"
-    convertNoticesToExceptions="false"
-    convertWarningsToExceptions="false"
     failOnRisky="true"
-    cacheResultFile="build/.phpunit.result.cache.integration"
+    cacheDirectory="build/.phpunit.cache.integration"
     beStrictAboutOutputDuringTests="false"
     beStrictAboutTestsThatDoNotTestAnything="true"
     executionOrder="default"
@@ -22,7 +19,7 @@
     <!-- Same filter as the unit config, so the two clover reports can be
          merged line for line into one number. Without an include list
          PHPUnit skips coverage entirely, even when asked for a report. -->
-    <coverage processUncoveredFiles="false">
+    <source>
         <include>
             <directory suffix=".php">includes</directory>
             <directory suffix=".php">templates</directory>
@@ -30,7 +27,7 @@
         <exclude>
             <file>includes/enhanced-autoloader.php</file>
         </exclude>
-    </coverage>
+    </source>
 
     <!--
         Integration tests run inside the wp-env tests container. WordPress

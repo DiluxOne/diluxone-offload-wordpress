@@ -4,6 +4,7 @@ namespace Tests\Unit\Sync;
 use DiluxOneOffload\ConfigManager;
 use DiluxOneOffload\Enums\PluginState;
 use Tests\Unit\Support\ScriptedCloudClient;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * The sync's life around the uploads: starting it (fresh, continued or as a
@@ -461,11 +462,12 @@ class SyncManagerLifecycleTest extends SyncTestCase {
 	}
 
 	/** @return array<string, array{string}> */
-	public function reverseModes(): array {
+	public static function reverseModes(): array {
 		return array( 'scratch' => array( 'scratch' ), 'continue' => array( 'continue' ) );
 	}
 
 	/** @dataProvider reverseModes */
+	#[DataProvider('reverseModes')]
 	public function test_a_reverse_sync_of_a_large_container_catalogues_500_rows_at_a_time( string $mode ): void {
 		$this->state( PluginState::OFFLOADING_ACTIVE );
 		$keys = array();
