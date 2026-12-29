@@ -122,7 +122,7 @@ class PhpUnitCompatibilityTest extends TestCase {
 		$constraint   = (string) ( $composer['require-dev']['phpunit/phpunit'] ?? '' );
 		$alternatives = array_map( 'trim', explode( '||', $constraint ) );
 		$this->assertMatchesRegularExpression( '/^\^9\.6(\.\d+)?$/', $alternatives[0], 'PHPUnit 9.6 is the last that runs on PHP 7.4' );
-		$this->assertContains( '^13.5.2', $alternatives, 'the version Dependabot #187 brings' );
+		$this->assertContains( '^13.5.6', $alternatives, 'the version Dependabot #220 brings' );
 		$this->assertNotEmpty(
 			preg_grep( '/^\^11\.5(\.\d+)?$/', $alternatives ),
 			'PHPUnit 11.5 is what resolves on PHP 8.2 and 8.3 beside Psalm 7, whose psalm/plugin-phpunit conflicts with PHPUnit below 11, and PHPUnit 13 needs 8.4.1'
