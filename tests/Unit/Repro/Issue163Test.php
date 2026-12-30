@@ -7,7 +7,8 @@ use PHPUnit\Framework\TestCase;
  * Issue #163: the plugin requires PHP 8.3 (DiluxOne/.github#1108), as the
  * 3.0.0 major that 2.2.0 announced. Every place this repository names its
  * PHP minimum says 8.3: the headers WordPress reads, the local analysis and
- * test tools, and Dependabot.
+ * test tools, and Dependabot. RealStorageNotificationTest holds the
+ * real-storage workflows to it.
  */
 class Issue163Test extends TestCase {
 
@@ -98,16 +99,6 @@ class Issue163Test extends TestCase {
 		$this->assertMatchesRegularExpression( '/^UNIT_MIN_PHP\s*:=\s*8\.3\s*$/m', $makefile );
 		$this->assertMatchesRegularExpression( '/^test-unit-min:.*\n(?:\t.*\n)*\t.*php:\$\(UNIT_MIN_PHP\)-cli .*phpunit/m', $makefile );
 		$this->assertMatchesRegularExpression( '/^test-unit-min:.*supports \(8\.3\)/m', $makefile );
-	}
-
-	public function test_the_real_storage_workflows_set_up_php_8_3_or_newer(): void {
-		foreach ( array( 'tests-real-azure.yml', 'tests-real-s3.yml' ) as $workflow ) {
-			$text = self::read( '.github/workflows/' . $workflow );
-			$this->assertGreaterThan( 0, (int) preg_match_all( '/php-version:\s*\'?(\d+)\.(\d+)/', $text, $versions, PREG_SET_ORDER ), $workflow . ' sets up no PHP' );
-			foreach ( $versions as $version ) {
-				$this->assertGreaterThanOrEqual( 803, (int) $version[1] * 100 + (int) $version[2], $workflow . ' sets up PHP ' . $version[1] . '.' . $version[2] );
-			}
-		}
 	}
 
 	public function test_2_2_0_announced_php_8_3_and_is_released(): void {
