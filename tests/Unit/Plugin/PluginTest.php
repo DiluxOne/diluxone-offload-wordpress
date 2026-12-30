@@ -6,6 +6,7 @@ use DiluxOneOffload\Plugin;
 use DiluxOneOffload\ConfigManager;
 use DiluxOneOffload\CloudStreamWrapper;
 use DiluxOneOffload\Enums\PluginState;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * The parts of the plugin's bootstrap class that stand without WordPress:
@@ -89,7 +90,7 @@ class PluginTest extends TestCase {
 	}
 
 	/** @return array<string, array{string}> */
-	public function statesBeforeAnySync(): array {
+	public static function statesBeforeAnySync(): array {
 		return array(
 			'not configured' => array( PluginState::NOT_CONFIGURED ),
 			'configured'     => array( PluginState::CONFIGURED ),
@@ -97,6 +98,7 @@ class PluginTest extends TestCase {
 	}
 
 	/** @dataProvider statesBeforeAnySync */
+	#[DataProvider('statesBeforeAnySync')]
 	public function test_deactivating_the_plugin_keeps_a_state_that_never_synced( string $state ): void {
 		$GLOBALS['_test_wp_options'][ ConfigManager::STATE_OPTION ] = $state;
 

@@ -3,6 +3,7 @@ namespace Tests\Unit\Providers;
 
 use PHPUnit\Framework\TestCase;
 use DiluxOneOffload\Providers\S3CompatibleProvider;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Unit tests for S3CompatibleProvider against a scripted HTTP layer.
@@ -169,7 +170,7 @@ class S3CompatibleProviderTest extends TestCase {
 	}
 
 	/** @return array<string,array{0:int,1:string,2:string}> */
-	public function refusals(): array {
+	public static function refusals(): array {
 		return array(
 			'wrong secret'   => array( 403, self::error( 'SignatureDoesNotMatch', 'The request signature we calculated does not match', '<StringToSign>AWS4-HMAC-SHA256 secret-ish</StringToSign><SignatureProvided>abc123</SignatureProvided><AWSAccessKeyId>AKIDUNIT</AWSAccessKeyId><CanonicalRequest>PUT /media</CanonicalRequest>' ), 'HTTP 403: the Secret Access Key is wrong' ),
 			'wrong key id'   => array( 403, self::error( 'InvalidAccessKeyId', 'The key does not exist' ), 'HTTP 403: the Access Key ID is wrong' ),
@@ -181,6 +182,7 @@ class S3CompatibleProviderTest extends TestCase {
 	}
 
 	/** @dataProvider refusals */
+	#[DataProvider('refusals')]
 	public function test_a_refused_probe_says_why_in_plain_words_and_nothing_secret( int $status, string $body, string $starts ): void {
 		$this->answer( fn() => self::reply( $status, $body ) );
 

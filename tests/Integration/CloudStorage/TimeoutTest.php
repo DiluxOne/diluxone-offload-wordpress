@@ -9,6 +9,7 @@ use DiluxOneOffload\DiluxOneOffloadDB as DB;
 use DiluxOneOffload\Enums\PluginState;
 use DiluxOneOffload\Providers\AzureProvider;
 use DiluxOneOffload\SyncManager;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * What the Transfer Timeout setting does.
@@ -24,6 +25,7 @@ use DiluxOneOffload\SyncManager;
  *
  * @group slow
  */
+#[Group('slow')]
 class TimeoutTest extends IntegrationTestCase {
 
     private const TIMEOUT = 30;

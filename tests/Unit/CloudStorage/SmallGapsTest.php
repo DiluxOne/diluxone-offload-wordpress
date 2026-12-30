@@ -6,6 +6,7 @@ use DiluxOneOffload\Factories\CloudStorageFactory;
 use DiluxOneOffload\DTOs\ProviderConfig;
 use DiluxOneOffload\DTOs\SyncFilter;
 use DiluxOneOffload\Logger;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Branches too small for a file of their own: providers the factory knows
@@ -25,6 +26,7 @@ class SmallGapsTest extends TestCase {
 	}
 
 	/** @dataProvider unknownProviders */
+	#[DataProvider('unknownProviders')]
 	public function test_factory_refuses_any_provider_but_azure( string $provider ): void {
 		$this->expectException( \Exception::class );
 		$this->expectExceptionMessage( 'Unsupported cloud storage provider' );
@@ -32,7 +34,7 @@ class SmallGapsTest extends TestCase {
 	}
 
 	/** @return array<string, array{string}> */
-	public function unknownProviders(): array {
+	public static function unknownProviders(): array {
 		return array(
 			'aws' => array( 'aws' ),
 			'gcp' => array( 'gcp' ),
@@ -46,13 +48,14 @@ class SmallGapsTest extends TestCase {
 	}
 
 	/** @dataProvider sizes */
+	#[DataProvider('sizes')]
 	public function test_size_limit_message_uses_a_human_unit( int $limit, int $size, string $unit ): void {
 		$filter = new SyncFilter( '*', $limit );
 		$this->assertStringContainsString( $unit, (string) $filter->getExclusionReason( '/x.bin', $size ) );
 	}
 
 	/** @return array<string, array{int,int,string}> */
-	public function sizes(): array {
+	public static function sizes(): array {
 		return array(
 			'bytes' => array( 100, 200, 'bytes' ),
 			'KB'    => array( 2048, 4096, 'KB' ),

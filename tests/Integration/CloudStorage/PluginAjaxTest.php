@@ -8,6 +8,7 @@ use DiluxOneOffload\ConfigManager;
 use DiluxOneOffload\DiluxOneOffloadDB as DB;
 use DiluxOneOffload\Enums\PluginState;
 use WPAjaxDieContinueException;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Integration tests for every AJAX endpoint the admin JavaScript calls.
@@ -444,6 +445,7 @@ class PluginAjaxTest extends IntegrationTestCase {
     // ── Stats endpoints answer JSON ─────────────────────────
 
     /** @dataProvider statsActions */
+    #[DataProvider('statsActions')]
     public function test_stats_endpoints_answer_well_formed_json(string $action): void {
         wp_set_current_user($this->admin_id);
         $r = $this->call($action);
@@ -452,7 +454,7 @@ class PluginAjaxTest extends IntegrationTestCase {
     }
 
     /** @return array<string, array{string}> */
-    public function statsActions(): array {
+    public static function statsActions(): array {
         return [
             'deletable stats' => ['diluxone_offload_get_deletable_stats'],
             'calculate dl'    => ['diluxone_offload_calculate_download'],
