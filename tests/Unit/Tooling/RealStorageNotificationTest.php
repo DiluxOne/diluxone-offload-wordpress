@@ -79,6 +79,18 @@ class RealStorageNotificationTest extends TestCase {
 		}
 	}
 
+	public function test_without_a_code_owner_the_issue_is_still_opened_and_the_log_says_so(): void {
+		foreach ( $this->steps() as $step ) {
+			$where = $step['file'] . ':' . $step['line'];
+			$run   = $this->run_step( $step, 'push', [], "/docs/ @someone\n" );
+			$this->assertSame( 0, $run['status'], "$where exits 0:\n" . $run['output'] );
+			$creates = $this->calls( $run, [ 'issue', 'create' ] );
+			$this->assertCount( 1, $creates, "$where still opens its issue" );
+			$this->assertStringNotContainsString( '@', (string) $this->option( $creates[0], '--body' ), "$where mentions nobody" );
+			$this->assertStringContainsString( '::warning::.github/CODEOWNERS', $run['output'], "$where says there is no code owner" );
+		}
+	}
+
 	// C2 -----------------------------------------------------------------
 
 	public function test_an_open_issue_of_the_same_suite_and_commit_gets_a_comment(): void {
@@ -159,6 +171,24 @@ class RealStorageNotificationTest extends TestCase {
 				$run['output'],
 				"$where says in an error annotation which issue it could not open"
 			);
+		}
+	}
+
+	public function test_a_refused_lookup_still_opens_the_issue(): void {
+		foreach ( $this->steps() as $step ) {
+			$where = $step['file'] . ':' . $step['line'];
+
+			$run = $this->run_step( $step, 'push', [ 'STUB_API_FAILS' => '1' ] );
+			$this->assertNotSame( 0, $run['status'], "$where fails when it cannot tell which pull request to notify" );
+			$this->assertStringContainsString( '::error::could not read the pull request', $run['output'], "$where says so" );
+			$creates = $this->calls( $run, [ 'issue', 'create' ] );
+			$this->assertCount( 1, $creates, "$where still opens its issue" );
+			$this->assertStringNotContainsString( 'message', (string) $this->option( $creates[0], '--body' ), "$where does not take GitHub's error for a pull request" );
+			$this->assertCount( 0, $this->calls( $run, [ 'pr', 'comment' ] ), "$where comments on no pull request" );
+
+			$run = $this->run_step( $step, 'push', [ 'STUB_LIST_FAILS' => '1' ] );
+			$this->assertCount( 1, $this->calls( $run, [ 'issue', 'create' ] ), "$where opens an issue when it cannot look for one" );
+			$this->assertStringContainsString( '::warning::could not look for an open issue', $run['output'], "$where says so" );
 		}
 	}
 
@@ -416,6 +446,8 @@ class RealStorageNotificationTest extends TestCase {
 	 *   the first one found, as an unfiltered `.[0].number` would;
 	 * - `issue create`: fails with GitHub's message when STUB_CREATE_FAILS
 	 *   is set;
+	 * - `api` and `issue list` fail too, with STUB_API_FAILS (GitHub's
+	 *   answer on stdout, as the real gh prints it) and STUB_LIST_FAILS;
 	 * - anything else succeeds silently.
 	 */
 	private function stub_source(): string {
@@ -429,12 +461,21 @@ $option = function ( $name ) use ( $args ) {
 };
 $command = implode( ' ', array_slice( $args, 0, 2 ) );
 if ( 'api' === ( $args[0] ?? '' ) ) {
+	if ( '' !== (string) getenv( 'STUB_API_FAILS' ) ) {
+		echo '{"message":"Server Error","status":"500"}';
+		fwrite( STDERR, "gh: Server Error (HTTP 500)\n" );
+		exit( 1 );
+	}
 	if ( preg_match( '#^repos/[^/]+/[^/]+/commits/[0-9a-f]+/pulls$#', (string) ( $args[1] ?? '' ) ) && '' !== (string) getenv( 'STUB_PR_NUMBER' ) ) {
 		echo getenv( 'STUB_PR_NUMBER' ) . ' ' . getenv( 'STUB_PR_AUTHOR' ) . "\n";
 	}
 	exit( 0 );
 }
 if ( 'issue list' === $command ) {
+	if ( '' !== (string) getenv( 'STUB_LIST_FAILS' ) ) {
+		fwrite( STDERR, "HTTP 500: Server Error\n" );
+		exit( 1 );
+	}
 	$open = json_decode( (string) getenv( 'STUB_OPEN_ISSUES' ), true ) ?: [];
 	$jq   = (string) $option( '--jq' );
 	if ( preg_match( '/select\(\.title == "([^"]*)"\)/', $jq, $m ) ) {
