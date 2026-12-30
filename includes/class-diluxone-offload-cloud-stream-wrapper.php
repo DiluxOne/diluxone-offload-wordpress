@@ -140,6 +140,19 @@ class CloudStreamWrapper {
 	private static bool $paths_local = false;
 
 	/**
+	 * Whether the blog switch_to_blog() made current does not offload.
+	 *
+	 * The upload_dir filter is added for the site a request starts on and
+	 * stays on across switch_to_blog(). on_switch_blog() sets this flag when
+	 * the blog switched to is not offloading, so filter_upload_dir() leaves
+	 * that site's upload directory as WordPress gave it; the switch back
+	 * (restore_current_blog() fires switch_blog too) clears it.
+	 *
+	 * @var bool
+	 */
+	private static bool $blog_not_offloading = false;
+
+	/**
 	 * @var array<string, mixed>|null \Iterator for directory listing
 	 */
 	private $dir_iterator = null;
@@ -217,6 +230,7 @@ class CloudStreamWrapper {
 
 			add_filter( 'upload_dir', array( __CLASS__, 'filter_upload_dir' ), 10, 1 );
 			self::register_upload_result_filters();
+			self::register_switch_blog_hook();
 
 			// Re-arm HTTPS upgrade for cloud-host URLs (cheap; idempotent).
 			self::register_force_https_filters();
@@ -240,6 +254,7 @@ class CloudStreamWrapper {
 		// Hook into WordPress upload directory
 		add_filter( 'upload_dir', array( __CLASS__, 'filter_upload_dir' ), 10, 1 );
 		self::register_upload_result_filters();
+		self::register_switch_blog_hook();
 
 		// Re-upgrade cloud-host URLs to https:// when WP core's set_url_scheme()
 		// downgrades them on plain-HTTP local installs.
@@ -270,6 +285,7 @@ class CloudStreamWrapper {
 	 */
 	public static function deactivate_offloading() {
 		self::$paths_local = false;
+		self::unregister_switch_blog_hook();
 
 		// Remove WordPress hooks
 		remove_filter( 'upload_dir', array( __CLASS__, 'filter_upload_dir' ), 10 );
@@ -289,6 +305,37 @@ class CloudStreamWrapper {
 		Logger::info( '[DiluxOne Offload CloudStreamWrapper] Offloading deactivated' );
 
 		return true;
+	}
+
+	/**
+	 * Follow switch_to_blog() and restore_current_blog() through switch_blog.
+	 *
+	 * Removed first and added again, so the hook is on once however many
+	 * times activate_offloading() runs in a request.
+	 */
+	private static function register_switch_blog_hook(): void {
+		remove_action( 'switch_blog', array( __CLASS__, 'on_switch_blog' ), 10 );
+		add_action( 'switch_blog', array( __CLASS__, 'on_switch_blog' ), 10, 0 );
+	}
+
+	/**
+	 * Stop following blog switches and forget the state of a switched-to blog.
+	 */
+	private static function unregister_switch_blog_hook(): void {
+		self::$blog_not_offloading = false;
+		remove_action( 'switch_blog', array( __CLASS__, 'on_switch_blog' ), 10 );
+	}
+
+	/**
+	 * On switch_blog: note whether the blog now current offloads.
+	 *
+	 * The plugin's state is a per-site option, so it is read again for the
+	 * blog switched to. While that blog does not offload, filter_upload_dir()
+	 * returns its input unchanged; switching back to an offloading blog
+	 * clears the flag.
+	 */
+	public static function on_switch_blog(): void {
+		self::$blog_not_offloading = PluginState::OFFLOADING_ACTIVE !== ConfigManager::get_state();
 	}
 
 	/**
@@ -414,6 +461,7 @@ class CloudStreamWrapper {
 	 */
 	public static function tear_down(): void {
 		self::$paths_local = false;
+		self::unregister_switch_blog_hook();
 		remove_filter( 'upload_dir', array( __CLASS__, 'filter_upload_dir' ) );
 		Logger::debug( '[DiluxOne Offload CloudStreamWrapper] Removed upload_dir filter' );
 	}
@@ -424,12 +472,19 @@ class CloudStreamWrapper {
 	 * The path and basedir become diluxoneoffload:// and url and baseurl the
 	 * bucket's, except after keep_paths_local() (the update and install
 	 * screens), where path and basedir stay as WordPress gave them. A path
-	 * under wp-content/upgrade is never mapped, as extra safety.
+	 * under wp-content/upgrade is never mapped, as extra safety. While
+	 * switch_to_blog() has made current a blog that does not offload
+	 * (on_switch_blog()), nothing is mapped.
 	 *
 	 * @param array<string, mixed> $upload_dir
 	 * @return array<string, mixed>
 	 */
 	public static function filter_upload_dir( $upload_dir ) {
+		// switch_to_blog() to a site that does not offload: its uploads stay local.
+		if ( self::$blog_not_offloading ) {
+			return $upload_dir;
+		}
+
 		// Extra safety: Skip filtering if path contains 'upgrade' directory
 		// This handles edge cases where tear_down() hooks might not fire
 		if ( isset( $upload_dir['path'] ) && strpos( $upload_dir['path'], 'wp-content/upgrade' ) !== false ) {
