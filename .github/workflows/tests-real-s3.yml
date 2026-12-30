@@ -164,27 +164,45 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           SHA: ${{ github.sha }}
         run: |
-          set -euo pipefail
-          pr="$(gh api "repos/${{ github.repository }}/commits/$SHA/pulls" --jq '.[0]' 2>/dev/null || true)"
-          number="$(printf '%s' "$pr" | jq -r '.number // empty')"
-          author="$(printf '%s' "$pr" | jq -r '.user.login // empty')"
-          mention="@${{ github.repository_owner }}"
-          [ -n "$author" ] && [ "$author" != "${{ github.repository_owner }}" ] && mention="$mention @$author"
+          # Not -e: the comment on the pull request is written even when the
+          # issue is refused; the step fails at the end, after both.
+          set +e -uo pipefail
+          failed=0
+          # On an error `gh api` prints GitHub's answer instead of the filter's.
+          if ! pr="$(gh api "repos/${{ github.repository }}/commits/$SHA/pulls" --jq '.[0] // empty | "\(.number) \(.user.login // "")"')"; then
+            pr=""; failed=1
+            echo "::error::could not read the pull request of ${SHA:0:7}, so none is notified (see gh's message above)"
+          fi
+          read -r number author <<< "$pr"
+          owner="$(awk '$1 == "*" { print $2; exit }' .github/CODEOWNERS)"
+          owner="${owner#@}"
+          [ -n "$owner" ] || echo "::warning::.github/CODEOWNERS has no owner for *: the issue mentions no code owner"
+          mention="${owner:+@$owner }"
+          [ -n "$author" ] && [ "${author,,}" != "${owner,,}" ] && mention="$mention@$author "
           title="Real-storage suite (S3) failed on main (${SHA:0:7})"
-          existing="$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')"
-          body="$mention the real S3-compatible end-to-end suite failed on \`main\` after ${SHA:0:7}."
-          [ "${{ github.event_name }}" = schedule ] && body="$mention the weekly run of the real S3-compatible end-to-end suite failed on \`main\` at ${SHA:0:7}; nothing merged caused it, something drifted."
+          # Only the exact title: the search also returns the other suites'.
+          if ! existing="$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq "map(select(.title == \"$title\"))[0].number // empty")"; then
+            existing=""
+            echo "::warning::could not look for an open issue \"$title\": a new one is opened (see gh's message above)"
+          fi
+          body="${mention}the real S3-compatible end-to-end suite failed on \`main\` after ${SHA:0:7}."
+          [ "${{ github.event_name }}" = schedule ] && body="${mention}the nightly run of the real S3-compatible end-to-end suite failed on \`main\` at ${SHA:0:7}; nothing merged caused it, something drifted."
           body="$body"$'\n\n'"Run: $RUN_URL"
           [ -n "$number" ] && body="$body"$'\n'"Pull request: #$number"
           body="$body"$'\n\n'"Traces, videos and screenshots are attached to the run as \`real-s3-results\`."
           if [ -n "$existing" ]; then
             gh issue comment "$existing" --body "$body"
           else
-            gh issue create --title "$title" --label bug --assignee "${{ github.repository_owner }}" --body "$body"
+            gh issue create --title "$title" --body "$body"
+          fi || {
+            failed=1
+            echo "::error::could not open or update the issue \"$title\" (see gh's message above)"
+          }
+          if [ -n "$number" ] && ! gh pr comment "$number" --body "This change broke the real-storage suite (S3) on \`main\`: $RUN_URL"; then
+            failed=1
+            echo "::error::could not comment on the pull request #$number (see gh's message above)"
           fi
-          if [ -n "$number" ]; then
-            gh pr comment "$number" --body "This change broke the real-storage suite (S3) on \`main\`: $RUN_URL"
-          fi
+          exit "$failed"
 
       - name: Stop wp-env
         if: always()
@@ -295,27 +313,45 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           SHA: ${{ github.sha }}
         run: |
-          set -euo pipefail
-          pr="$(gh api "repos/${{ github.repository }}/commits/$SHA/pulls" --jq '.[0]' 2>/dev/null || true)"
-          number="$(printf '%s' "$pr" | jq -r '.number // empty')"
-          author="$(printf '%s' "$pr" | jq -r '.user.login // empty')"
-          mention="@${{ github.repository_owner }}"
-          [ -n "$author" ] && [ "$author" != "${{ github.repository_owner }}" ] && mention="$mention @$author"
+          # Not -e: the comment on the pull request is written even when the
+          # issue is refused; the step fails at the end, after both.
+          set +e -uo pipefail
+          failed=0
+          # On an error `gh api` prints GitHub's answer instead of the filter's.
+          if ! pr="$(gh api "repos/${{ github.repository }}/commits/$SHA/pulls" --jq '.[0] // empty | "\(.number) \(.user.login // "")"')"; then
+            pr=""; failed=1
+            echo "::error::could not read the pull request of ${SHA:0:7}, so none is notified (see gh's message above)"
+          fi
+          read -r number author <<< "$pr"
+          owner="$(awk '$1 == "*" { print $2; exit }' .github/CODEOWNERS)"
+          owner="${owner#@}"
+          [ -n "$owner" ] || echo "::warning::.github/CODEOWNERS has no owner for *: the issue mentions no code owner"
+          mention="${owner:+@$owner }"
+          [ -n "$author" ] && [ "${author,,}" != "${owner,,}" ] && mention="$mention@$author "
           title="Real-storage suite (R2) failed on main (${SHA:0:7})"
-          existing="$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')"
-          body="$mention the real Cloudflare R2 end-to-end suite failed on \`main\` after ${SHA:0:7}."
-          [ "${{ github.event_name }}" = schedule ] && body="$mention the weekly run of the real Cloudflare R2 end-to-end suite failed on \`main\` at ${SHA:0:7}; nothing merged caused it, something drifted."
+          # Only the exact title: the search also returns the other suites'.
+          if ! existing="$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq "map(select(.title == \"$title\"))[0].number // empty")"; then
+            existing=""
+            echo "::warning::could not look for an open issue \"$title\": a new one is opened (see gh's message above)"
+          fi
+          body="${mention}the real Cloudflare R2 end-to-end suite failed on \`main\` after ${SHA:0:7}."
+          [ "${{ github.event_name }}" = schedule ] && body="${mention}the nightly run of the real Cloudflare R2 end-to-end suite failed on \`main\` at ${SHA:0:7}; nothing merged caused it, something drifted."
           body="$body"$'\n\n'"Run: $RUN_URL"
           [ -n "$number" ] && body="$body"$'\n'"Pull request: #$number"
           body="$body"$'\n\n'"Traces, videos and screenshots are attached to the run as \`real-r2-results\`."
           if [ -n "$existing" ]; then
             gh issue comment "$existing" --body "$body"
           else
-            gh issue create --title "$title" --label bug --assignee "${{ github.repository_owner }}" --body "$body"
+            gh issue create --title "$title" --body "$body"
+          fi || {
+            failed=1
+            echo "::error::could not open or update the issue \"$title\" (see gh's message above)"
+          }
+          if [ -n "$number" ] && ! gh pr comment "$number" --body "This change broke the real-storage suite (R2) on \`main\`: $RUN_URL"; then
+            failed=1
+            echo "::error::could not comment on the pull request #$number (see gh's message above)"
           fi
-          if [ -n "$number" ]; then
-            gh pr comment "$number" --body "This change broke the real-storage suite (R2) on \`main\`: $RUN_URL"
-          fi
+          exit "$failed"
 
       - name: Stop wp-env
         if: always()
@@ -426,27 +462,45 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           SHA: ${{ github.sha }}
         run: |
-          set -euo pipefail
-          pr="$(gh api "repos/${{ github.repository }}/commits/$SHA/pulls" --jq '.[0]' 2>/dev/null || true)"
-          number="$(printf '%s' "$pr" | jq -r '.number // empty')"
-          author="$(printf '%s' "$pr" | jq -r '.user.login // empty')"
-          mention="@${{ github.repository_owner }}"
-          [ -n "$author" ] && [ "$author" != "${{ github.repository_owner }}" ] && mention="$mention @$author"
+          # Not -e: the comment on the pull request is written even when the
+          # issue is refused; the step fails at the end, after both.
+          set +e -uo pipefail
+          failed=0
+          # On an error `gh api` prints GitHub's answer instead of the filter's.
+          if ! pr="$(gh api "repos/${{ github.repository }}/commits/$SHA/pulls" --jq '.[0] // empty | "\(.number) \(.user.login // "")"')"; then
+            pr=""; failed=1
+            echo "::error::could not read the pull request of ${SHA:0:7}, so none is notified (see gh's message above)"
+          fi
+          read -r number author <<< "$pr"
+          owner="$(awk '$1 == "*" { print $2; exit }' .github/CODEOWNERS)"
+          owner="${owner#@}"
+          [ -n "$owner" ] || echo "::warning::.github/CODEOWNERS has no owner for *: the issue mentions no code owner"
+          mention="${owner:+@$owner }"
+          [ -n "$author" ] && [ "${author,,}" != "${owner,,}" ] && mention="$mention@$author "
           title="Real-storage suite (B2) failed on main (${SHA:0:7})"
-          existing="$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')"
-          body="$mention the real Backblaze B2 end-to-end suite failed on \`main\` after ${SHA:0:7}."
-          [ "${{ github.event_name }}" = schedule ] && body="$mention the weekly run of the real Backblaze B2 end-to-end suite failed on \`main\` at ${SHA:0:7}; nothing merged caused it, something drifted."
+          # Only the exact title: the search also returns the other suites'.
+          if ! existing="$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq "map(select(.title == \"$title\"))[0].number // empty")"; then
+            existing=""
+            echo "::warning::could not look for an open issue \"$title\": a new one is opened (see gh's message above)"
+          fi
+          body="${mention}the real Backblaze B2 end-to-end suite failed on \`main\` after ${SHA:0:7}."
+          [ "${{ github.event_name }}" = schedule ] && body="${mention}the nightly run of the real Backblaze B2 end-to-end suite failed on \`main\` at ${SHA:0:7}; nothing merged caused it, something drifted."
           body="$body"$'\n\n'"Run: $RUN_URL"
           [ -n "$number" ] && body="$body"$'\n'"Pull request: #$number"
           body="$body"$'\n\n'"Traces, videos and screenshots are attached to the run as \`real-b2-results\`."
           if [ -n "$existing" ]; then
             gh issue comment "$existing" --body "$body"
           else
-            gh issue create --title "$title" --label bug --assignee "${{ github.repository_owner }}" --body "$body"
+            gh issue create --title "$title" --body "$body"
+          fi || {
+            failed=1
+            echo "::error::could not open or update the issue \"$title\" (see gh's message above)"
+          }
+          if [ -n "$number" ] && ! gh pr comment "$number" --body "This change broke the real-storage suite (B2) on \`main\`: $RUN_URL"; then
+            failed=1
+            echo "::error::could not comment on the pull request #$number (see gh's message above)"
           fi
-          if [ -n "$number" ]; then
-            gh pr comment "$number" --body "This change broke the real-storage suite (B2) on \`main\`: $RUN_URL"
-          fi
+          exit "$failed"
 
       - name: Stop wp-env
         if: always()
@@ -557,27 +611,45 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           SHA: ${{ github.sha }}
         run: |
-          set -euo pipefail
-          pr="$(gh api "repos/${{ github.repository }}/commits/$SHA/pulls" --jq '.[0]' 2>/dev/null || true)"
-          number="$(printf '%s' "$pr" | jq -r '.number // empty')"
-          author="$(printf '%s' "$pr" | jq -r '.user.login // empty')"
-          mention="@${{ github.repository_owner }}"
-          [ -n "$author" ] && [ "$author" != "${{ github.repository_owner }}" ] && mention="$mention @$author"
+          # Not -e: the comment on the pull request is written even when the
+          # issue is refused; the step fails at the end, after both.
+          set +e -uo pipefail
+          failed=0
+          # On an error `gh api` prints GitHub's answer instead of the filter's.
+          if ! pr="$(gh api "repos/${{ github.repository }}/commits/$SHA/pulls" --jq '.[0] // empty | "\(.number) \(.user.login // "")"')"; then
+            pr=""; failed=1
+            echo "::error::could not read the pull request of ${SHA:0:7}, so none is notified (see gh's message above)"
+          fi
+          read -r number author <<< "$pr"
+          owner="$(awk '$1 == "*" { print $2; exit }' .github/CODEOWNERS)"
+          owner="${owner#@}"
+          [ -n "$owner" ] || echo "::warning::.github/CODEOWNERS has no owner for *: the issue mentions no code owner"
+          mention="${owner:+@$owner }"
+          [ -n "$author" ] && [ "${author,,}" != "${owner,,}" ] && mention="$mention@$author "
           title="Real-storage suite (Google) failed on main (${SHA:0:7})"
-          existing="$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')"
-          body="$mention the real Google Cloud Storage end-to-end suite failed on \`main\` after ${SHA:0:7}."
-          [ "${{ github.event_name }}" = schedule ] && body="$mention the weekly run of the real Google Cloud Storage end-to-end suite failed on \`main\` at ${SHA:0:7}; nothing merged caused it, something drifted."
+          # Only the exact title: the search also returns the other suites'.
+          if ! existing="$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq "map(select(.title == \"$title\"))[0].number // empty")"; then
+            existing=""
+            echo "::warning::could not look for an open issue \"$title\": a new one is opened (see gh's message above)"
+          fi
+          body="${mention}the real Google Cloud Storage end-to-end suite failed on \`main\` after ${SHA:0:7}."
+          [ "${{ github.event_name }}" = schedule ] && body="${mention}the nightly run of the real Google Cloud Storage end-to-end suite failed on \`main\` at ${SHA:0:7}; nothing merged caused it, something drifted."
           body="$body"$'\n\n'"Run: $RUN_URL"
           [ -n "$number" ] && body="$body"$'\n'"Pull request: #$number"
           body="$body"$'\n\n'"Traces, videos and screenshots are attached to the run as \`real-gcs-results\`."
           if [ -n "$existing" ]; then
             gh issue comment "$existing" --body "$body"
           else
-            gh issue create --title "$title" --label bug --assignee "${{ github.repository_owner }}" --body "$body"
+            gh issue create --title "$title" --body "$body"
+          fi || {
+            failed=1
+            echo "::error::could not open or update the issue \"$title\" (see gh's message above)"
+          }
+          if [ -n "$number" ] && ! gh pr comment "$number" --body "This change broke the real-storage suite (Google) on \`main\`: $RUN_URL"; then
+            failed=1
+            echo "::error::could not comment on the pull request #$number (see gh's message above)"
           fi
-          if [ -n "$number" ]; then
-            gh pr comment "$number" --body "This change broke the real-storage suite (Google) on \`main\`: $RUN_URL"
-          fi
+          exit "$failed"
 
       - name: Stop wp-env
         if: always()
