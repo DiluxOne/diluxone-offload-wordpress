@@ -57,7 +57,7 @@ handles both.
 | `includes/providers/class-s3-compatible-provider.php` | `S3CompatibleProvider` — the S3 REST API with SigV4, for every S3-compatible service. Path-style or virtual-hosted addressing, parts of 5 MiB, larger in whole MiB for a file past the service's part limit (`part_size()`, `S3Presets::max_parts()`), Content-MD5 on every PUT of file bytes (the service verifies it), downloads through the signed endpoint (on Google Cloud Storage, whose signed reads can come from a cache that still holds an overwritten object's old bytes, each download is checked against the MD5 in the listing, which is never cached: on a mismatch it is asked once more with `Cache-Control: no-cache`, and if it still differs the file is deleted and the download fails; `S3Presets::verifies_downloads()`), Test Connection as a probe written, read back anonymously at the Public URL and deleted. |
 | `includes/providers/class-s3-presets.php` | `S3Presets` — the one table of services (endpoint, region rule, addressing, public URL pattern, whether an object ACL applies), handed as is to the Connection form's JavaScript. |
 | `includes/providers/class-aws-signature-v4.php` | `AwsSignatureV4` — AWS Signature Version 4 for the S3-compatible provider, tested against the vectors AWS publishes (`tests/fixtures/sigv4/`). |
-| `includes/Enums/class-plugin-state.php` | `Enums\PluginState` (string constants, NOT PHP 8.1 enum — PHP 7.4 minimum). |
+| `includes/Enums/class-plugin-state.php` | `Enums\PluginState` (string constants, written when the minimum was PHP 7.4; kept as a class, since changing it is a refactor, not part of raising the minimum). |
 | `includes/Enums/SyncStatus.php` | `Enums\SyncStatus`. |
 | `includes/DTOs/*.php` | Value objects with `->toArray()` — `PluginConfig`, `PluginSettings`, `ProviderConfig`, `AzureConfig`, `ConnectionResult`, `FileInfo`, `OperationResult`, `UploadResult`, `SyncFilter`. `ProviderConfig` also knows each provider's form fields (`FORM_FIELDS`), the rows the read-only screens show (`describe()`, never the secret) and the `fingerprint()` of a complete configuration. |
 | `includes/class-diluxone-offload-image-editor-{gd,imagick}.php` | Image-editor adapters that play nicely with the stream wrapper. |
@@ -146,10 +146,7 @@ Conventions:
 
 ### Compatibility
 
-- **PHP 7.4 minimum.** Do NOT use:
-  - PHP 8.0+ syntax: named arguments, `match()`, constructor property promotion, nullsafe `?->`, `mixed` return type, throw expressions.
-  - PHP 8.1+ syntax: `readonly` properties, native `enum` (this is why `PluginState` is a class with `const`, not an `enum`), first-class callable syntax `f(...)`.
-  - PHP 8.2+ syntax: readonly classes, DNF types, `null`/`true`/`false` standalone types.
+- **PHP 8.3 minimum** (since 3.0.0; 2.x ran on PHP 7.4). Syntax up to PHP 8.3 is allowed; nothing from PHP 8.4 or later (property hooks, asymmetric visibility, `new` without parentheses in a chain) and no function added after 8.3 without a `function_exists()` guard. PHPStan (`phpVersion: 80300`) and PHPCompatibility (`testVersion` `8.3-`) check it. Code written for 7.4 (such as `PluginState`'s constants) is not rewritten just to use newer syntax.
 - **WordPress 5.1 minimum.** Don't use APIs added later than 5.1 without a `function_exists()` guard.
 - All `.php` files must start with `if (!defined('ABSPATH')) { exit; }` immediately after the namespace declaration. This is enforced project-wide.
 
@@ -197,7 +194,7 @@ The failure modes that have actually shown up in this codebase, or are likely to
 - **Hardcoded English strings inside `templates/`.** Templates are the most common place for accidental untranslated strings.
 - **Logging credentials.** Any `Logger::*` or `error_log` line that includes a `provider_config`, `access_key`, `api_key`, `password`, decrypted ciphertext, or `print_r($config)` is a defect.
 - **Direct `error_log()` calls outside `Logger`.** Defect.
-- **PHP 8.0+ syntax slipping in.** Named args, `match`, nullsafe, etc. — flag and reject.
+- **PHP 8.4+ syntax slipping in.** Property hooks, asymmetric visibility, `new` without parentheses in a chain, or a function added after 8.3 without a `function_exists()` guard — flag and reject.
 - **New top-level plugin states.** Push back hard unless justified.
 - **File handles or stream resources not closed.** In `class-diluxone-offload-sync-manager.php` and the stream wrapper, leaks compound under high upload counts.
 - **`$wpdb` queries inside loops.** Suggest batching when you see a `foreach { $wpdb->... }` pattern in a non-trivial loop.

@@ -7,7 +7,8 @@ use PHPUnit\Framework\TestCase;
  * The step "Open an issue and notify the pull request when main is broken"
  * of the real-storage workflows (#216): it is read from the two workflow
  * files as text and its script is run with bash against a stub `gh`, so
- * nothing here touches the network.
+ * nothing here touches the network. The PHP each suite's job sets up is
+ * checked here too (#163).
  */
 class RealStorageNotificationTest extends TestCase {
 
@@ -88,6 +89,21 @@ class RealStorageNotificationTest extends TestCase {
 			$this->assertCount( 1, $creates, "$where still opens its issue" );
 			$this->assertStringNotContainsString( '@', (string) $this->option( $creates[0], '--body' ), "$where mentions nobody" );
 			$this->assertStringContainsString( '::warning::.github/CODEOWNERS', $run['output'], "$where says there is no code owner" );
+		}
+	}
+
+	/**
+	 * #163: the jobs install composer.json's dev tools on the runner, and
+	 * composer.json requires PHP 8.3, the plugin's minimum.
+	 */
+	public function test_every_suites_job_sets_up_php_8_3_or_newer(): void {
+		foreach ( self::SUITES as $file => $suites ) {
+			$text = (string) file_get_contents( dirname( __DIR__, 3 ) . '/' . $file );
+			preg_match_all( "/^\\s*php-version:\\s*'?([\\d.]+)'?\\s*$/m", $text, $found );
+			$this->assertCount( count( $suites ), $found[1], "$file sets up PHP once in each suite's job" );
+			foreach ( $found[1] as $version ) {
+				$this->assertTrue( version_compare( $version, '8.3', '>=' ), "$file sets up PHP $version, older than the plugin's minimum, 8.3" );
+			}
 		}
 	}
 
@@ -369,7 +385,10 @@ class RealStorageNotificationTest extends TestCase {
 
 	/**
 	 * Runs a step's script with bash, in a directory of its own holding a
-	 * fake CODEOWNERS, with the stub `gh` first on PATH.
+	 * fake CODEOWNERS, with the stub `gh` as a shell function that bash
+	 * reads from BASH_ENV: an executable file would not run where the
+	 * temporary directory is mounted noexec, as in the sandbox of the
+	 * pull request's Test first check.
 	 *
 	 * @param array{file: string, line: int, suite: string, lines: array<int, string>, script: string} $step
 	 * @param array<string, string>                                                                    $stub What the stub answers.
@@ -382,11 +401,9 @@ class RealStorageNotificationTest extends TestCase {
 		$dir          = sys_get_temp_dir() . '/dx-notify-' . bin2hex( random_bytes( 6 ) );
 		$this->dirs[] = $dir;
 		mkdir( $dir . '/.github', 0777, true );
-		mkdir( $dir . '/bin' );
 		file_put_contents( $dir . '/.github/CODEOWNERS', $codeowners );
-		file_put_contents( $dir . '/bin/gh.php', $this->stub_source() );
-		file_put_contents( $dir . '/bin/gh', "#!/usr/bin/env bash\nexec " . escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( $dir . '/bin/gh.php' ) . " \"\$@\"\n" );
-		chmod( $dir . '/bin/gh', 0755 );
+		file_put_contents( $dir . '/gh.php', $this->stub_source() );
+		file_put_contents( $dir . '/gh.sh', 'gh() { ' . escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( $dir . '/gh.php' ) . " \"\$@\"; }\n" );
 
 		$script = strtr(
 			$step['script'],
@@ -400,7 +417,8 @@ class RealStorageNotificationTest extends TestCase {
 
 		$env = array_merge(
 			[
-				'PATH'     => $dir . '/bin:' . (string) getenv( 'PATH' ),
+				'PATH'     => (string) getenv( 'PATH' ),
+				'BASH_ENV' => $dir . '/gh.sh',
 				'HOME'     => $dir,
 				'GH_TOKEN' => 'fake',
 				'RUN_URL'  => self::RUN_URL,

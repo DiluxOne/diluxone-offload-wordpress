@@ -5,12 +5,12 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The suites run on two PHPUnits (#200): 9.6 on PHP 7.4, the plugin's
- * minimum, and 13 everywhere else. PHPUnit 9 reads only the docblock
- * annotations, PHPUnit 12 and later only the attributes, so every
- * annotation carries its attribute too (on a line of its own, which PHP 7.4
- * reads as a comment). PHPUnit 10 and later also need every data provider
- * to be public and static, and refuse the configuration attributes 9 had.
+ * The suites run on PHPUnit 11.5, the newest that runs on PHP 8.3, the
+ * plugin's minimum (#163), and are written for 13 too (#200), which needs
+ * PHP 8.4.1. PHPUnit 12 and later read only the attributes, so every
+ * docblock annotation carries its attribute too, on a line of its own.
+ * PHPUnit 10 and later also need every data provider to be public and
+ * static, and refuse the configuration attributes 9 had.
  */
 class PhpUnitCompatibilityTest extends TestCase {
 
@@ -116,26 +116,25 @@ class PhpUnitCompatibilityTest extends TestCase {
 		$this->assertStringContainsString( 'cacheDirectory=', $xml );
 	}
 
-	public function test_composer_allows_a_phpunit_for_php_7_4_and_the_newest(): void {
+	public function test_composer_allows_a_phpunit_for_the_minimum_php_and_the_newest(): void {
 		$composer = json_decode( (string) file_get_contents( self::root() . '/composer.json' ), true );
 		$this->assertIsArray( $composer );
 		$constraint   = (string) ( $composer['require-dev']['phpunit/phpunit'] ?? '' );
 		$alternatives = array_map( 'trim', explode( '||', $constraint ) );
-		$this->assertMatchesRegularExpression( '/^\^9\.6(\.\d+)?$/', $alternatives[0], 'PHPUnit 9.6 is the last that runs on PHP 7.4' );
+		$this->assertMatchesRegularExpression( '/^\^9\.6(\.\d+)?$/', $alternatives[0], 'PHPUnit 9.6 stays allowed, though nothing resolves it since PHP 8.3 is the minimum' );
 		$this->assertContains( '^13.5.6', $alternatives, 'the version Dependabot #220 brings' );
 		$this->assertNotEmpty(
 			preg_grep( '/^\^11\.5(\.\d+)?$/', $alternatives ),
-			'PHPUnit 11.5 is what resolves on PHP 8.2 and 8.3 beside Psalm 7, whose psalm/plugin-phpunit conflicts with PHPUnit below 11, and PHPUnit 13 needs 8.4.1'
+			'PHPUnit 11.5 is what resolves for PHP 8.3, the minimum, beside Psalm 7, whose psalm/plugin-phpunit conflicts with PHPUnit below 11, and PHPUnit 13 needs 8.4.1'
 		);
 	}
 
 	/**
-	 * Psalm 7 needs PHP 8.2, and requires psalm/plugin-phpunit, which
-	 * conflicts with PHPUnit below 11: a job that installs every dev tool
-	 * (the real-storage suites) resolves composer.json only on PHP 8.2 or
-	 * later, where it gets PHPUnit 11.5 (8.2, 8.3) or 13 (8.4.1 and later).
+	 * composer.json requires PHP 8.3 and resolves for it: a job that installs
+	 * every dev tool (the real-storage suites) sets up PHP 8.3 or later, and
+	 * gets PHPUnit 11.5.
 	 */
-	public function test_every_workflow_that_installs_the_dev_tools_sets_up_php_8_2_or_later(): void {
+	public function test_every_workflow_that_installs_the_dev_tools_sets_up_php_8_3_or_later(): void {
 		$wrong = [];
 		foreach ( (array) glob( self::root() . '/.github/workflows/*.yml' ) as $file ) {
 			$yaml = (string) file_get_contents( (string) $file );
@@ -147,12 +146,12 @@ class PhpUnitCompatibilityTest extends TestCase {
 				$wrong[] = self::relative( (string) $file ) . ': no php-version';
 			}
 			foreach ( $found[1] as $version ) {
-				if ( version_compare( $version, '8.2', '<' ) ) {
+				if ( version_compare( $version, '8.3', '<' ) ) {
 					$wrong[] = self::relative( (string) $file ) . ': PHP ' . $version;
 				}
 			}
 		}
-		$this->assertSame( [], $wrong, 'composer.json resolves only on PHP 8.2 or later when every dev tool is installed' );
+		$this->assertSame( [], $wrong, 'composer.json requires PHP 8.3 or later' );
 	}
 
 	private static function root(): string {

@@ -24,9 +24,9 @@ parameters:
       - .wordpress-org/*
       - assets/*
 
-  # Modern PHP-7.4 minimum. testVersion in PHPCS handles the
+  # The PHP 8.3 minimum. testVersion in PHPCS handles the
   # cross-version compatibility checks; PHPStan focuses on correctness.
-  phpVersion: 70400
+  phpVersion: 80300
 
   # These constants are stubbed in phpstan-bootstrap.php so the file-level
   # `define()`s become visible to static analysis, but their *runtime* values

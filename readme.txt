@@ -3,7 +3,7 @@ Contributors: pablodiloreto
 Tags: s3, offload, azure, cloud storage, uploads
 Requires at least: 5.1
 Tested up to: 7.2
-Requires PHP: 7.4
+Requires PHP: 8.3
 Stable tag: 2.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -166,7 +166,7 @@ Custom endpoint: the plugin talks only to the server whose address you typed (Mi
 = Requirements =
 
 * WordPress 5.1 or higher.
-* PHP 7.4 or higher.
+* PHP 8.3 or higher.
 * `ext-curl` and `ext-openssl` enabled.
 * A writable uploads directory only for **Disconnect from Cloud**, when your media is copied back. Transfers use the PHP temporary directory for their scratch files, never `uploads/`.
 * An Azure Blob Storage account, a container whose public access level is **Blob** (anonymous read access for blobs, so browsers can load your media straight from it), and the account's access key; or a bucket on an S3-compatible service that lets anyone read its objects, and an access key pair allowed to put, get, delete and list objects in it. **Test Connection** refuses a private container or bucket and says so.
